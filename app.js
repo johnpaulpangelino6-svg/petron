@@ -1,0 +1,829 @@
+/* Capri Diecast Garage — collection showcase and printable order system */
+
+const CARS = [
+  { id: '01', name: 'Aventador LP700-4 Roadster', brand: 'Lamborghini', family: 'Aventador', color: 'Orange', scale: '1:24', image: 'assets/cars/01-aventador-roadster-orange.jpg', desc: 'Open-top V12 flagship in vivid orange, presented in the black and red Patton display box.' },
+  { id: '02', name: 'Audi R8 LMS', brand: 'Audi', family: 'R8 LMS', color: 'White', scale: '1:24', image: 'assets/cars/02-audi-r8-lms-white.jpg', desc: 'White racing Audi R8 LMS with bold red and black graphics, a low splitter and a rear wing.' },
+  { id: '03', name: 'Audi R8 LMS', brand: 'Audi', family: 'R8 LMS', color: 'Black', scale: '1:24', image: 'assets/cars/03-audi-r8-lms-black.jpg', desc: 'Stealth black Audi R8 LMS race car with red accent details and a fixed rear wing.' },
+  { id: '04', name: 'BMW M4', brand: 'BMW', family: 'M4', color: 'Yellow', scale: '1:24', image: 'assets/cars/04-bmw-m4-yellow.jpg', desc: 'Bright yellow BMW M4 racer from the Blaze R30 series, complete with a large rear wing.' },
+  { id: '05', name: 'BMW M6 GT3', brand: 'BMW', family: 'M6 GT3', color: 'Blue', scale: '1:24', image: 'assets/cars/05-bmw-m6-gt3-blue.jpg', desc: 'Blue BMW M6 GT3 with a white number panel, racing stripes and an aggressive aero kit.' },
+  { id: '06', name: 'BMW CSL Hommage R', brand: 'BMW', family: 'CSL Hommage', color: 'White', scale: '1:24', image: 'assets/cars/06-bmw-csl-hommage-white.jpg', desc: 'White BMW CSL Hommage R concept with gold-style wheels and classic motorsport stripes.' },
+  { id: '07', name: 'Petron Heritage Coupe', brand: 'Petron', family: 'Heritage', color: 'Silver', scale: 'Promo', image: 'assets/cars/07-petron-heritage-coupe-silver.jpg', desc: 'Silver classic coupe from the Petron heritage series, shown against a service-station backdrop.' },
+  { id: '08', name: 'Petron Classic Roadster', brand: 'Petron', family: 'Heritage', color: 'Silver', scale: 'Promo', image: 'assets/cars/08-petron-classic-roadster-silver.jpg', desc: 'Silver open-top Petron roadster with whitewall-style wheels and detailed vintage bodywork.' },
+  { id: '09', name: 'Petron Vintage Cruiser', brand: 'Petron', family: 'Heritage', color: 'Silver / Black', scale: 'Promo', image: 'assets/cars/09-petron-vintage-cruiser-silver.jpg', desc: 'Petron vintage cruiser with a glossy silver body, dark cabin framing and period graphics.' },
+  { id: '10', name: 'Huayra', brand: 'Pagani', family: 'Huayra', color: 'Orange', scale: '1:32', image: 'assets/cars/10-huayra-orange.jpg', desc: 'Orange Huayra supercar with a sleek low profile in the blue collector window box.' },
+  { id: '11', name: 'Zonda R', brand: 'Pagani', family: 'Zonda', color: 'Purple', scale: '1:32', image: 'assets/cars/11-zonda-r-purple.jpg', desc: 'Purple Zonda R track-focused supercar with the scripted blue-series display strip.' },
+  { id: '12', name: 'Aventador S', brand: 'Lamborghini', family: 'Aventador', color: 'Orange', scale: '1:32', image: 'assets/cars/12-aventador-s-orange.jpg', desc: 'Lamborghini Aventador S in fiery orange on the black display card with a gold badge.' },
+  { id: '13', name: 'Huayra', brand: 'Pagani', family: 'Huayra', color: 'Yellow', scale: '1:32', image: 'assets/cars/13-huayra-yellow.jpg', desc: 'Sunflower yellow Huayra with a clean coupe silhouette and dark alloy wheels.' },
+  { id: '14', name: 'Huayra', brand: 'Pagani', family: 'Huayra', color: 'Red', scale: '1:32', image: 'assets/cars/14-huayra-red.jpg', desc: 'Racing red Huayra coupe with a crisp profile and the signature Huayra script.' },
+  { id: '15', name: 'Huayra', brand: 'Pagani', family: 'Huayra', color: 'White', scale: '1:32', image: 'assets/cars/15-huayra-white.jpg', desc: 'Clean white Huayra coupe with tinted glass and a refined, minimal presentation.' },
+  { id: '16', name: 'Huayra (2)', brand: 'Pagani', family: 'Huayra', color: 'White', scale: '1:32', image: 'assets/cars/16-huayra-white-2.jpg', desc: 'Second white Huayra in the collection — ideal for a matched pair or gift.' },
+  { id: '17', name: 'Huayra (2)', brand: 'Pagani', family: 'Huayra', color: 'Red', scale: '1:32', image: 'assets/cars/17-huayra-red-2.jpg', desc: 'Second red Huayra, same striking colour and styling with its own box.' },
+  { id: '18', name: 'Petron Heritage Coupe (2)', brand: 'Petron', family: 'Heritage', color: 'Silver', scale: 'Promo', image: 'assets/cars/18-petron-heritage-coupe-silver-r.jpg', desc: 'Silver Petron heritage coupe from the right-hand display stack.' },
+  { id: '19', name: 'Petron Classic Roadster (2)', brand: 'Petron', family: 'Heritage', color: 'Silver', scale: 'Promo', image: 'assets/cars/19-petron-classic-roadster-silver-r.jpg', desc: 'Silver Petron classic roadster with polished wheels and a compact vintage shape.' },
+  { id: '20', name: 'Huayra', brand: 'Pagani', family: 'Huayra', color: 'White', scale: '1:32', image: 'assets/cars/20-huayra-white-r.jpg', desc: 'White Huayra coupe from the top of the right-hand column.' },
+  { id: '21', name: 'Aventador S', brand: 'Lamborghini', family: 'Aventador', color: 'Black', scale: '1:32', image: 'assets/cars/21-aventador-s-black.jpg', desc: 'Black Lamborghini Aventador S with the gold shield and a dark presentation card.' },
+  { id: '22', name: 'Huayra (2)', brand: 'Pagani', family: 'Huayra', color: 'White', scale: '1:32', image: 'assets/cars/22-huayra-white-2-r.jpg', desc: 'Additional white Huayra in the right-hand run of blue collector boxes.' },
+  { id: '23', name: 'Huayra', brand: 'Pagani', family: 'Huayra', color: 'Yellow', scale: '1:32', image: 'assets/cars/23-huayra-yellow-r.jpg', desc: 'Yellow Huayra coupe mirrored in the right-hand stack with matching blue packaging.' },
+  { id: '24', name: 'Zonda R', brand: 'Pagani', family: 'Zonda', color: 'Purple', scale: '1:32', image: 'assets/cars/24-zonda-r-purple-r.jpg', desc: 'Purple Zonda R from the right column, with the Zonda script on the blue strip.' },
+  { id: '25', name: 'Huayra', brand: 'Pagani', family: 'Huayra', color: 'Red', scale: '1:32', image: 'assets/cars/25-huayra-red-r.jpg', desc: 'Red Huayra coupe in the right-hand stack with dark wheels and glossy finish.' },
+  { id: '26', name: 'Huayra (2)', brand: 'Pagani', family: 'Huayra', color: 'Red', scale: '1:32', image: 'assets/cars/26-huayra-red-2-r.jpg', desc: 'Second red Huayra in the right column, ready to complete a matching set.' },
+  { id: '27', name: 'Aventador S', brand: 'Lamborghini', family: 'Aventador', color: 'Dark Gray', scale: '1:32', image: 'assets/cars/27-aventador-s-gray.jpg', desc: 'Dark graphite Lamborghini Aventador S with gold shield branding on a black card.' },
+  { id: '28', name: 'Zonda R (2)', brand: 'Pagani', family: 'Zonda', color: 'Purple', scale: '1:32', image: 'assets/cars/28-zonda-r-purple-2-r.jpg', desc: 'Second purple Zonda R in the right column, with a low, aggressive track profile.' },
+  { id: '29', name: 'Ford GT', brand: 'Ford', family: 'GT', color: 'Red', scale: '1:32', image: 'assets/cars/29-ford-gt-red.jpg', desc: 'Red Ford roadster in a black box with the Ford oval and GT script along the base.' }
+];
+
+/* Clean 2D artwork + naming corrections from the higher-resolution reference photos.
+   These overrides are applied before the gallery renders, so the box photo assets
+   remain as a fallback but the cards show tight, car-only 2D images. */
+const C2 = 'assets/cars2d_clean/';
+const CORRECTIONS = {
+  '01': { name: 'Aventador LP700-4 Roadster', brand: 'Lamborghini', color: 'Orange', scale: '1:24', image: C2 + 'aventador-roadster-orange.jpg', desc: 'Open-top V12 flagship in vivid orange, from the Patton 1:24 display box.' },
+  '02': { name: 'Audi R8 LMS', brand: 'Audi', color: 'White', scale: '1:24', image: C2 + 'audi-r8-lms-white.jpg', desc: 'White Audi R8 LMS race car with red and black graphics and a rear wing.' },
+  '03': { name: 'Audi R8 LMS', brand: 'Audi', color: 'Black', scale: '1:24', image: C2 + 'audi-r8-lms-black.jpg', desc: 'Black Audi R8 LMS race car with red accents and a fixed rear wing.' },
+  '04': { name: 'BMW M4', brand: 'BMW', color: 'Yellow', scale: '1:24', image: C2 + 'bmw-m4-yellow.jpg', desc: 'Yellow BMW M4 racer from the Blaze 100 series with a large rear wing.' },
+  '05': { name: 'BMW M6 GT3', brand: 'BMW', color: 'Blue', scale: '1:24', image: C2 + 'bmw-m6-gt3-blue.jpg', desc: 'Blue BMW M6 GT3 with white number 5 graphics and a race aero kit.' },
+  '06': { name: 'CSL Hommage R', brand: 'BMW', color: 'White', scale: '1:24', image: C2 + 'bmw-csl-hommage-r-white.jpg', desc: 'White BMW CSL Hommage R concept with gold wheels and number 25 marking.' },
+  '07': { name: '918 Spyder', brand: 'Porsche', color: 'Silver', scale: '1:32', image: C2 + 'porsche-918-spyder-silver-key.jpg', desc: 'Silver Porsche 918 Spyder hybrid hypercar with its Porsche key fob.' },
+  '08': { name: '918 Spyder (2)', brand: 'Porsche', color: 'Silver', scale: '1:32', image: C2 + 'porsche-918-spyder-silver.jpg', desc: 'Second silver Porsche 918 Spyder in the collection.' },
+  '09': { name: 'Vintage Cruiser', brand: 'Petron', color: 'Silver', scale: 'Promo', image: C2 + 'petron-vintage-silver.jpg', desc: 'Silver vintage roadster from the Petron heritage series.' },
+  '10': { name: 'Aventador S', brand: 'Lamborghini', color: 'Orange', scale: '1:32', image: C2 + 'aventador-s-orange.jpg', desc: 'Lamborghini Aventador S in fiery orange on the black display card.' },
+  '11': { name: 'Aventador', brand: 'Lamborghini', color: 'Purple', scale: '1:32', image: C2 + 'aventador-purple.jpg', desc: 'Purple Lamborghini Aventador in the blue collector box.' },
+  '12': { name: 'Aventador S', brand: 'Lamborghini', color: 'Black', scale: '1:32', image: C2 + 'zonda-revolucion-black.jpg', desc: 'Dark Lamborghini Aventador S with the gold shield and black presentation card.' },
+  '13': { name: 'Huayra', brand: 'Pagani', color: 'White', scale: '1:32', image: C2 + 'huayra-bc-white.jpg', desc: 'White Pagani Huayra with sharp black details and a low silhouette.' },
+  '14': { name: 'Huayra', brand: 'Pagani', color: 'Yellow', scale: '1:32', image: C2 + 'huayra-yellow.jpg', desc: 'Sunflower yellow Pagani Huayra in the blue collector window box.' },
+  '15': { name: 'Huayra', brand: 'Pagani', color: 'Red', scale: '1:32', image: C2 + 'huayra-bc-white.jpg', desc: 'Red Pagani Huayra with a sleek coupe profile and dark alloy wheels.' },
+  '16': { name: 'Huayra (2)', brand: 'Pagani', color: 'White', scale: '1:32', image: C2 + 'huayra-bc-white.jpg', desc: 'Second white Pagani Huayra, ideal for a matched pair.' },
+  '17': { name: 'Huayra (2)', brand: 'Pagani', color: 'Red', scale: '1:32', image: C2 + 'huayra-bc-white.jpg', desc: 'Second red Pagani Huayra with its own box.' },
+  '18': { name: '918 Spyder (3)', brand: 'Porsche', color: 'Silver', scale: '1:32', image: C2 + 'porsche-918-spyder-silver.jpg', desc: 'Third silver Porsche 918 Spyder reference in the display stack.' },
+  '19': { name: 'Vintage Cruiser (2)', brand: 'Petron', color: 'Silver', scale: 'Promo', image: C2 + 'petron-vintage-silver.jpg', desc: 'Second Petron vintage roadster in the collection.' },
+  '20': { name: 'Huayra BC', brand: 'Pagani', color: 'White', scale: '1:32', image: C2 + 'huayra-bc-white.jpg', desc: 'White Pagani Huayra BC with the scripted blue-series display strip.' },
+  '21': { name: 'Aventador S', brand: 'Lamborghini', color: 'Dark Gray', scale: '1:32', image: C2 + 'zonda-revolucion-black.jpg', desc: 'Dark graphite Lamborghini Aventador S with gold shield branding.' },
+  '22': { name: 'Huayra', brand: 'Pagani', color: 'Yellow', scale: '1:32', image: C2 + 'huayra-yellow.jpg', desc: 'Yellow Pagani Huayra mirrored in the right-hand stack.' },
+  '23': { name: 'Zonda Revolucion', brand: 'Pagani', color: 'Purple', scale: '1:32', image: C2 + 'aventador-purple.jpg', desc: 'Purple Pagani Zonda Revolucion with the scripted blue-series box.' },
+  '24': { name: 'Zonda Revolucion', brand: 'Pagani', color: 'Black', scale: '1:32', image: C2 + 'zonda-revolucion-black.jpg', desc: 'Black Pagani Zonda Revolucion with an aggressive rear wing.' },
+  '25': { name: 'Huayra BC', brand: 'Pagani', color: 'Red', scale: '1:32', image: C2 + 'huayra-bc-white.jpg', desc: 'Red Pagani Huayra BC in the right-hand column.' },
+  '26': { name: 'Huayra', brand: 'Pagani', color: 'Red', scale: '1:32', image: C2 + 'huayra-bc-white.jpg', desc: 'Second red Pagani Huayra in the right-hand stack.' },
+  '27': { name: 'Aventador S', brand: 'Lamborghini', color: 'Gray', scale: '1:32', image: C2 + 'zonda-revolucion-black.jpg', desc: 'Graphite Lamborghini Aventador S on a black presentation card.' },
+  '28': { name: 'Zonda Revolucion', brand: 'Pagani', color: 'Purple', scale: '1:32', image: C2 + 'aventador-purple.jpg', desc: 'Second purple Pagani Zonda Revolucion in the collection.' },
+  '29': { name: 'Zonda Revolucion', brand: 'Pagani', color: 'Red', scale: '1:32', image: C2 + 'huayra-bc-white.jpg', desc: 'Red Pagani Zonda Revolucion in the blue collector box.' }
+};
+CARS.forEach(c => Object.assign(c, CORRECTIONS[c.id] || {}));
+CARS.push(
+  { id: '30', name: 'Carrera GT', brand: 'Porsche', family: 'Carrera GT', color: 'Red', scale: '1:24', image: C2 + 'porsche-carrera-gt-red.jpg', desc: 'Red Porsche Carrera GT roadster with its mid-engine silhouette and opening doors.' },
+  { id: '31', name: 'Ford GT', brand: 'Ford', family: 'GT', color: 'Red', scale: '1:32', image: C2 + 'ford-gt-red.jpg', desc: 'Red Ford GT supercar in the black and silver Petron box.' }
+);
+
+/* Keep one entry per unique model + colour + size. Numbered "(2)/(3)" repeats
+   and BC/standard naming variants of the same casting are collapsed. */
+function dedupeKey(c) {
+  const name = c.name.replace(/\s*\((?:2|3)\)\s*$/, '').replace(/\s+BC\b/i, '').trim().toLowerCase();
+  const color = c.color.replace(/dark\s+/i, '').trim().toLowerCase();
+  const size = c.scale === '1:24' ? '1:24' : '1:32';
+  return `${c.brand.toLowerCase()}|${name}|${color}|${size}`;
+}
+const seenCars = new Set();
+const uniqueCars = CARS.filter(c => {
+  const key = dedupeKey(c);
+  if (seenCars.has(key)) return false;
+  seenCars.add(key);
+  return true;
+});
+CARS.length = 0;
+CARS.push(...uniqueCars);
+
+/* Pricing by display scale. The two Petron promo castings have no stated scale,
+   so they are charged at the 1:32 rate and labelled as such. */
+const PRICES = { '1:24': 600, '1:32': 350, Promo: 350 };
+const SELLER_FB = 'https://www.facebook.com/pangelinopaul';
+const SELLER_FB_LABEL = 'facebook.com/pangelinopaul';
+function priceOfSize(size) { return PRICES[size] ?? 350; }
+function sizeOf(car) { return car.scale === '1:24' ? '1:24' : '1:32'; }
+const PRICE_OVERRIDES = { '07': 500 };
+function priceOf(car) { return PRICE_OVERRIDES[car.id] ?? priceOfSize(sizeOf(car)); }
+function money(value) { return '₱' + Number(value).toLocaleString('en-PH'); }
+
+/* Each card is styled after the real packaging in the collection. */
+function boxStyle(c) {
+  if (c.brand === 'Lamborghini') return c.scale === '1:24' ? 'lambo24' : 'aventador';
+  if (c.brand === 'Audi') return 'audi';
+  if (c.brand === 'BMW') return c.family === 'M4' ? 'blaze-yellow' : c.family === 'M6 GT3' ? 'blaze-blue' : 'blaze-white';
+  if (c.brand === 'Porsche') return 'porsche';
+  if (c.brand === 'Petron') return 'petron-vintage';
+  if (c.brand === 'Pagani') return /zonda/i.test(c.name) ? 'zonda' : 'huayra';
+  if (c.brand === 'Ford') return 'ford';
+  return 'default';
+}
+function boxScript(c) {
+  if (c.brand === 'Pagani') return /zonda/i.test(c.name) ? 'Zonda Revolucion' : 'Huayra';
+  if (c.brand === 'Lamborghini' && c.scale !== '1:24') return 'Aventador S';
+  if (c.brand === 'Porsche') return /carrera/i.test(c.name) ? 'CARRERA GT' : 'PORSCHE 918 SPYDER';
+  if (c.brand === 'BMW') return c.family === 'M4' ? 'BMW M4' : c.family === 'M6 GT3' ? 'BMW M6 GT3' : 'BMW CSL HOMMAGE R';
+  if (c.brand === 'Audi') return 'AUDI R8 LMS';
+  if (c.brand === 'Petron') return 'PETRON HERITAGE';
+  if (c.brand === 'Ford') return 'FORD GT';
+  return c.name;
+}
+function brandLogo(brand) {
+  const logoFiles = {
+    Lamborghini: 'lamborghini',
+    BMW: 'bmw',
+    Porsche: 'porsche',
+    Pagani: 'pagani',
+    Petron: 'petron',
+    Ford: 'ford'
+  };
+  if (logoFiles[brand]) {
+    return `<img src="assets/logos/${logoFiles[brand]}.png" alt="${escapeHtml(brand)} logo">`;
+  }
+  if (brand === 'Audi') {
+    return `<svg viewBox="0 0 40 24" aria-hidden="true"><circle cx="7" cy="12" r="6"/><circle cx="16" cy="12" r="6"/><circle cx="25" cy="12" r="6"/><circle cx="34" cy="12" r="6"/></svg>`;
+  }
+  return `<span style="font-size:13px;font-weight:900">${escapeHtml(brand.slice(0, 2).toUpperCase())}</span>`;
+}
+
+/* Accurate 3D references researched from Sketchfab/Google.
+   Exact models are used for the production cars; the Petron promo castings
+   only have period-style references because no exact 3D scan is published. */
+const MODELS = {
+  aventador_roadster: {
+    uid: 'dbd3e2ccdc2748af957c34310163d848',
+    title: '2013 Lamborghini Aventador LP700-4 Roadster',
+    author: '_shobh19',
+    authorUrl: 'https://sketchfab.com/s0h1o9b',
+    note: 'Exact model match: LP700-4 Roadster.'
+  },
+  aventador_s: {
+    uid: 'c2ca558099b040ff970012300e100b75',
+    title: '2017 Lamborghini Aventador S LP 740-4',
+    author: 'Ddiaz Design',
+    authorUrl: 'https://sketchfab.com/ddiaz-design',
+    note: 'Exact model match: Aventador S.'
+  },
+  audi_r8_lms: {
+    uid: '026a2639ecce4f0ea23f0264bd5cc243',
+    title: '2019 Audi R8 LMS GT3',
+    author: 'Ddiaz Design',
+    authorUrl: 'https://sketchfab.com/ddiaz-design',
+    note: 'Exact race-car match: R8 LMS GT3.'
+  },
+  bmw_m4: {
+    uid: '61695f14da8d4821beda6f0e376c2f73',
+    title: '2022 BMW M4 GT3',
+    author: 'Ddiaz Design',
+    authorUrl: 'https://sketchfab.com/ddiaz-design',
+    note: 'Closest match to the Blaze R30 M4 race car in the box.'
+  },
+  bmw_m6: {
+    uid: 'fb5d595766974a57868f84890f4425d2',
+    title: 'BMW M6 GT3',
+    author: 'Alex.Ka',
+    authorUrl: 'https://sketchfab.com/Alex.Ka.',
+    note: 'Exact model match: M6 GT3.'
+  },
+  bmw_csl: {
+    uid: '5345d37be48c4202b25ba2e2b5a8540e',
+    title: 'BMW CSL Hommage R',
+    author: 'All-Wide',
+    authorUrl: 'https://sketchfab.com/dsm350',
+    note: 'Exact concept-car match: CSL Hommage R.'
+  },
+  huayra: {
+    uid: 'c2d61a9f53a54a229547bb76e4b71e25',
+    title: 'Pagani Huayra [Free]',
+    author: 'Black Snow',
+    authorUrl: 'https://sketchfab.com/BlackSnow02',
+    note: 'Exact model match: Pagani Huayra.'
+  },
+  zonda_r: {
+    uid: '6cf8c75a54794fdf895c2d005cbde426',
+    title: 'Pagani Zonda R',
+    author: 'Govind B Raj',
+    authorUrl: 'https://sketchfab.com/Govind_B_Raj',
+    note: 'Exact model match: Pagani Zonda R.'
+  },
+  ford_gt: {
+    uid: 'ee5db1918a2b4c8cbe0388b67dee4b17',
+    title: 'Ford GT 2006',
+    author: 'Pooya_dh',
+    authorUrl: 'https://sketchfab.com/Pooya_dh',
+    note: 'Closest match to the retro Ford GT shown on the box.'
+  },
+  petron_coupe: {
+    uid: 'c0d8abc2848c4ee09b35cead87690e75',
+    title: '1930s Vintage Car',
+    author: 'Nirmal.Justin',
+    authorUrl: 'https://sketchfab.com/Nirmal.Justin',
+    note: 'Period-style reference. The exact Petron promo casting has no published 3D model.'
+  },
+  petron_roadster: {
+    uid: '9989feefa82e4fdcb130c23c71f2cfc4',
+    title: "1930's Vintage Cabriolet",
+    author: 'hastpakes',
+    authorUrl: 'https://sketchfab.com/hastpakes',
+    note: 'Period-style reference. The exact Petron promo casting has no published 3D model.'
+  },
+  porsche_918: {
+    uid: '9fb9a088d0704a06ba69a8a6de100f10',
+    title: 'Porsche 918 Spyder 2015',
+    author: 'vecarz',
+    authorUrl: 'https://sketchfab.com/heynic',
+    note: 'Exact model match: Porsche 918 Spyder.'
+  },
+  porsche_carrera: {
+    uid: '9fb9a088d0704a06ba69a8a6de100f10',
+    title: 'Porsche 918 Spyder 2015',
+    author: 'vecarz',
+    authorUrl: 'https://sketchfab.com/heynic',
+    note: 'Closest available Porsche reference — no exact Carrera GT model was found on Sketchfab.'
+  },
+  zonda_revolucion: {
+    uid: '6cf8c75a54794fdf895c2d005cbde426',
+    title: 'Pagani Zonda R',
+    author: 'Govind B Raj',
+    authorUrl: 'https://sketchfab.com/Govind_B_Raj',
+    note: 'Closest Zonda family reference to the Zonda Revolucion casting.'
+  }
+};
+
+const CAR_MODEL_KEYS = {
+  '01': 'aventador_roadster',
+  '02': 'audi_r8_lms', '03': 'audi_r8_lms',
+  '04': 'bmw_m4',
+  '05': 'bmw_m6',
+  '06': 'bmw_csl',
+  '07': 'petron_coupe', '08': 'petron_roadster', '09': 'petron_roadster',
+  '10': 'huayra', '11': 'zonda_r', '12': 'aventador_s',
+  '13': 'huayra', '14': 'huayra', '15': 'huayra', '16': 'huayra', '17': 'huayra',
+  '18': 'petron_coupe', '19': 'petron_roadster',
+  '20': 'huayra', '21': 'aventador_s', '22': 'huayra', '23': 'huayra',
+  '24': 'zonda_r', '25': 'huayra', '26': 'huayra', '27': 'aventador_s',
+  '28': 'zonda_r', '29': 'ford_gt'
+};
+
+Object.assign(CAR_MODEL_KEYS, {
+  '07': 'porsche_918', '08': 'porsche_918', '09': 'petron_roadster',
+  '10': 'aventador_s', '11': 'aventador_s', '12': 'aventador_s',
+  '13': 'huayra', '14': 'huayra', '15': 'huayra', '16': 'huayra', '17': 'huayra',
+  '18': 'porsche_918', '19': 'petron_roadster',
+  '20': 'huayra', '21': 'aventador_s', '22': 'huayra', '23': 'zonda_revolucion',
+  '24': 'zonda_revolucion', '25': 'huayra', '26': 'huayra', '27': 'aventador_s',
+  '28': 'zonda_revolucion', '29': 'zonda_revolucion',
+  '30': 'porsche_carrera', '31': 'ford_gt'
+});
+
+const $ = (sel) => document.querySelector(sel);
+const $$ = (sel) => Array.from(document.querySelectorAll(sel));
+
+const state = { filter: 'All', query: '', sort: 'collection', size: 'All' };
+let cart = {};
+let currentOrder = null;
+let detailCurrentId = null;
+
+let cartChanged = false;
+try {
+  const saved = JSON.parse(localStorage.getItem('capri-diecast-cart') || '{}') || {};
+  Object.entries(saved).forEach(([key, qty]) => {
+    const id = key.includes('|') ? key.split('|')[0] : key;
+    const car = CARS.find(c => c.id === id);
+    if (car && Number(qty) > 0) cart[id] = Number(qty);
+    else cartChanged = true;
+  });
+} catch (e) {
+  cart = {};
+  cartChanged = true;
+}
+
+const brands = ['All', ...Array.from(new Set(CARS.map(c => c.brand)))];
+
+function saveCart() {
+  localStorage.setItem('capri-diecast-cart', JSON.stringify(cart));
+}
+if (cartChanged) saveCart();
+
+function cartLines() {
+  return CARS.filter(c => cart[c.id] > 0).map(c => ({ car: c, size: sizeOf(c), qty: cart[c.id] }));
+}
+
+function totalCars() {
+  return cartLines().reduce((sum, line) => sum + line.qty, 0);
+}
+
+function totalPayment(lines = cartLines()) {
+  return lines.reduce((sum, line) => sum + priceOf(line.car) * line.qty, 0);
+}
+
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, ch => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  })[ch]);
+}
+
+function renderChips() {
+  $('#filterChips').innerHTML = brands.map(brand =>
+    `<button class="chip${state.filter === brand ? ' active' : ''}" type="button" data-brand="${escapeHtml(brand)}">${escapeHtml(brand)}</button>`
+  ).join('');
+}
+
+function visibleCars() {
+  const q = state.query.trim().toLowerCase();
+  let list = CARS.filter(c => {
+    const matchesBrand = state.filter === 'All' || c.brand === state.filter;
+    const matchesSize = state.size === 'All' || sizeOf(c) === state.size;
+    const haystack = `${c.name} ${c.brand} ${c.family} ${c.color} ${c.desc} ${sizeOf(c)}`.toLowerCase();
+    return matchesBrand && matchesSize && (!q || haystack.includes(q));
+  });
+  if (state.sort === 'name') list = [...list].sort((a, b) => a.name.localeCompare(b.name) || a.color.localeCompare(b.color));
+  if (state.sort === 'brand') list = [...list].sort((a, b) => a.brand.localeCompare(b.brand) || a.name.localeCompare(b.name));
+  return list;
+}
+
+function renderCars() {
+  const list = visibleCars();
+  $('#resultCount').textContent = `Showing ${list.length} of ${CARS.length} cars`;
+  $('#emptyState').hidden = list.length > 0;
+  $('#carGrid').innerHTML = list.map(c => {
+    const inCart = cart[c.id] || 0;
+    return `
+    <article class="car-card box-${boxStyle(c)}">
+      <button class="car-image" type="button" data-detail="${c.id}" aria-label="View details for ${escapeHtml(c.name)}">
+        <span class="box-top">
+          <span class="box-logo">${brandLogo(c.brand)}</span>
+          <span class="box-brand">${escapeHtml(c.brand)}</span>
+          <span class="box-scale">${escapeHtml(sizeOf(c))}</span>
+        </span>
+        <span class="box-window">
+          <img src="${c.image}" alt="${escapeHtml(c.brand)} ${escapeHtml(c.name)} in ${escapeHtml(c.color)}">
+        </span>
+        <span class="box-bottom">
+          <span class="box-script">${escapeHtml(boxScript(c))}</span>
+          <span class="box-series">${escapeHtml(c.scale)} · diecast</span>
+        </span>
+        <span class="car-zoom" aria-hidden="true">+</span>
+      </button>
+      <div class="car-body">
+        <h3 class="car-title">${escapeHtml(c.name)}</h3>
+        <div class="car-meta">
+          <span class="tag">${escapeHtml(c.color)}</span>
+          <span class="tag">${escapeHtml(sizeOf(c))}</span>
+          <span class="tag tag-price">${money(priceOf(c))}</span>
+        </div>
+        <p class="car-desc">${escapeHtml(c.desc)}</p>
+        <div class="card-foot">
+          <button class="view-3d" type="button" data-3d="${c.id}" aria-label="View 3D model of ${escapeHtml(c.name)}">◐ 3D view</button>
+          <button class="add-btn${inCart ? ' added' : ''}" type="button" data-add="${c.id}">${inCart ? `Added · ${inCart}` : `Add · ${money(priceOf(c))}`}</button>
+        </div>
+      </div>
+    </article>
+    `;
+  }).join('');
+}
+
+function renderCart() {
+  const lines = cartLines();
+  const count = totalCars();
+  $('#cartCount').textContent = count;
+  $('#cartTotal').textContent = count;
+  $('#cartPayment').textContent = money(totalPayment(lines));
+  if (!lines.length) {
+    $('#cartItems').innerHTML = '<div class="cart-empty"><strong>Your cart is empty</strong><p>Browse the collection and add the cars you want.</p></div>';
+    $('#cartPayment').textContent = money(0);
+    $('#submitOrder').disabled = true;
+    return;
+  }
+  $('#submitOrder').disabled = false;
+  $('#cartItems').innerHTML = lines.map(({ car, qty }) => `
+    <div class="cart-line">
+      <img src="${car.image}" alt="${escapeHtml(car.name)}">
+      <div>
+        <h4>${escapeHtml(car.name)}</h4>
+        <p>${escapeHtml(car.color)} · ${escapeHtml(sizeOf(car))} · ${money(priceOf(car))} each</p>
+        <div class="qty-row">
+          <button class="qty-btn" type="button" data-qty="${car.id}" data-delta="-1" aria-label="Decrease quantity">−</button>
+          <span class="qty-num">${qty}</span>
+          <button class="qty-btn" type="button" data-qty="${car.id}" data-delta="1" aria-label="Increase quantity">+</button>
+          <button class="remove-btn" type="button" data-remove="${car.id}">Remove</button>
+        </div>
+        <div class="line-amount">${money(priceOf(car))} × ${qty} = <strong>${money(priceOf(car) * qty)}</strong></div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function addToCart(id) {
+  if (!CARS.some(c => c.id === id)) return;
+  cart[id] = (cart[id] || 0) + 1;
+  saveCart();
+  renderCars();
+  renderCart();
+  showToast('Added to your order');
+}
+
+function changeQty(id, delta) {
+  const next = (cart[id] || 0) + delta;
+  if (next <= 0) delete cart[id];
+  else cart[id] = next;
+  saveCart();
+  renderCars();
+  renderCart();
+}
+
+function showToast(message) {
+  const toast = $('#toast');
+  toast.textContent = message;
+  toast.classList.add('show');
+  clearTimeout(showToast.timer);
+  showToast.timer = setTimeout(() => toast.classList.remove('show'), 2200);
+}
+
+function openCart() {
+  $('#cartDrawer').classList.add('open');
+  $('#cartDrawer').setAttribute('aria-hidden', 'false');
+  $('#overlay').hidden = false;
+}
+
+function closeCart() {
+  $('#cartDrawer').classList.remove('open');
+  $('#cartDrawer').setAttribute('aria-hidden', 'true');
+  $('#overlay').hidden = true;
+}
+
+function openDetail(id) {
+  const car = CARS.find(c => c.id === id);
+  if (!car) return;
+  detailCurrentId = id;
+  $('#detailImageWrap').className = `detail-image box-${boxStyle(car)}`;
+  $('#detailImage').src = car.image;
+  $('#detailImage').alt = `${car.brand} ${car.name}`;
+  $('#detailBrand').textContent = car.brand;
+  $('#detailTitle').textContent = car.name;
+  const inCart = cart[id] || 0;
+  $('#detailMeta').textContent = `${car.color} · ${sizeOf(car)} · Boxed`;
+  $('#detailPrice').textContent = `${money(priceOf(car))} each`;
+  $('#detailDesc').textContent = car.desc;
+  $('#detailAdd').textContent = inCart ? `Add another · ${inCart} in cart` : 'Add to order';
+  $('#detailModal').hidden = false;
+  $('#overlay').hidden = false;
+}
+
+function openModel(id) {
+  const car = CARS.find(c => c.id === id);
+  const key = CAR_MODEL_KEYS[id];
+  const model = MODELS[key];
+  if (!car || !model) return;
+
+  const embed = `https://sketchfab.com/models/${model.uid}/embed?autospin=1&autostart=1&ui_controls=0&ui_infos=0&ui_inspector=0&ui_watermark=0&ui_watermark_link=0&ui_stop=0&ui_hint=0&ui_ar=0&transparent=1&t=${Date.now()}`;
+  $('#modelTitle').textContent = `${car.name} — 3D preview`;
+  $('#modelFrame').src = embed;
+  $('#modelFrame').title = `Rotatable 3D model: ${model.title}`;
+  $('#modelOpen').href = `https://sketchfab.com/3d-models/${model.uid}`;
+  $('#modelCredit').innerHTML = `3D reference: <strong>${escapeHtml(model.title)}</strong> by <a href="${escapeHtml(model.authorUrl)}" target="_blank" rel="noopener">${escapeHtml(model.author)}</a> on Sketchfab.`;
+  $('#modelNote').textContent = `${model.note} Paint finish on the 3D reference may differ from the box photo.`;
+  $('#modelLoading').hidden = false;
+  $('#modelFrame').onload = () => { $('#modelLoading').hidden = true; };
+  $('#detailModal').hidden = true;
+  $('#modelModal').hidden = false;
+  $('#overlay').hidden = false;
+}
+
+function closeModal(id) {
+  $('#' + id).hidden = true;
+  if (id === 'modelModal') $('#modelFrame').src = '';
+  if (!$('#cartDrawer').classList.contains('open')) $('#overlay').hidden = true;
+}
+
+function syncMethod() {
+  const deliver = $('input[name="method"]:checked').value === 'Deliver';
+  const label = $('#addressField');
+  const input = $('#deliveryAddress');
+  label.firstChild.textContent = deliver ? 'Delivery address' : 'Pickup note (optional)';
+  input.required = deliver;
+  input.placeholder = deliver
+    ? 'Street, barangay, city…'
+    : 'Optional meeting note, e.g. near the Capri gate';
+}
+
+function buildPrintArea(order) {
+  const rows = order.lines.map(({ car, size, qty }) => `
+    <tr class="slip-item">
+      <td><img src="${car.image}" alt="${escapeHtml(car.name)}"></td>
+      <td>
+        <h3>${escapeHtml(car.name)}</h3>
+        <p>${escapeHtml(car.brand)} · ${escapeHtml(car.color)} · ${escapeHtml(size)} · ${money(priceOf(car))} each</p>
+        <p>${escapeHtml(car.desc)}</p>
+      </td>
+      <td class="qty">${qty}</td>
+      <td class="amount">${money(priceOf(car) * qty)}</td>
+    </tr>
+  `).join('');
+
+  const receiptHtml = `
+    <div class="slip-head">
+      <h1>Capri Diecast Garage — Order Slip</h1>
+      <p>${escapeHtml(order.orderNo)} · Printed ${escapeHtml(order.date)}</p>
+    </div>
+    <div class="slip-meta">
+      <div><span>Customer</span><strong>${escapeHtml(order.name)}</strong></div>
+      <div><span>Contact</span><strong>${escapeHtml(order.contact || 'Not provided')}</strong></div>
+      <div><span>Fulfilment</span><strong>${escapeHtml(order.method)}</strong></div>
+      <div style="flex-basis:100%"><span>${order.method === 'Deliver' ? 'Delivery address' : 'Pickup note'}</span><strong>${escapeHtml(order.address || (order.method === 'Pickup' ? 'Capri, Novaliches, Quezon City' : '—'))}</strong></div>
+      ${order.notes ? `<div style="flex-basis:100%"><span>Notes</span><strong>${escapeHtml(order.notes)}</strong></div>` : ''}
+      ${order.photoLink ? `<div style="flex-basis:100%"><span>Photo reference</span><strong>${escapeHtml(order.photoLink)}</strong></div>` : ''}
+    </div>
+    <table class="slip-table">
+      <thead><tr><th style="width:110px">Photo</th><th>Car &amp; description</th><th style="width:46px">Qty</th><th style="width:90px">Amount</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+    <div class="slip-foot">
+      <div><strong>Total cars: ${order.lines.reduce((s, l) => s + l.qty, 0)}</strong><span class="slip-rate">Prices per car · 1:24 ₱600 · 1:32 from ₱350 · 918 Spyder ₱500</span></div>
+      <div class="slip-grand"><span>Total payment</span><strong>${money(order.total)}</strong></div>
+    </div>
+    <div class="slip-social">
+      <img src="assets/facebook-qr.png" alt="QR code linking to the seller's Facebook profile">
+      <div>
+        <span>Send photos of the cars you want</span>
+        <strong>Message the seller on Facebook</strong>
+        <a href="${SELLER_FB}">${SELLER_FB_LABEL}</a>
+        <p>Scan the QR code or open the link above, then send this slip or a photo of the cars you want to order.</p>
+      </div>
+    </div>
+  `;
+  $('#print-area').innerHTML = receiptHtml;
+  $('#receiptPreview').innerHTML = receiptHtml;
+}
+
+function loadImage(src) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = reject;
+    img.src = src;
+  });
+}
+
+async function downloadReceipt() {
+  if (!currentOrder) return;
+  const order = currentOrder;
+  const W = 900;
+  const rowH = 116;
+  const meta = [
+    ['Customer', order.name],
+    ['Contact', order.contact || 'Not provided'],
+    ['Fulfilment', order.method],
+    [order.method === 'Deliver' ? 'Delivery address' : 'Pickup note',
+      order.address || (order.method === 'Pickup' ? 'Capri, Novaliches, Quezon City' : '—')]
+  ];
+  if (order.notes) meta.push(['Notes', order.notes]);
+  if (order.photoLink) meta.push(['Photo reference', order.photoLink]);
+  const H = 150 + meta.length * 24 + 46 + order.lines.length * rowH + 120 + 150;
+  const scale = 2;
+  const canvas = document.createElement('canvas');
+  canvas.width = W * scale;
+  canvas.height = H * scale;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(scale, scale);
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, W, H);
+  const font = (size, weight = '') => `${weight} ${size}px "Segoe UI", Arial, sans-serif`;
+
+  ctx.fillStyle = '#ff6a2b';
+  ctx.font = font(13, '800');
+  ctx.fillText('CAPRI DIECAST GARAGE', 40, 42);
+  ctx.fillStyle = '#111';
+  ctx.font = font(28, '800');
+  ctx.fillText('ORDER SLIP', 40, 78);
+  ctx.fillStyle = '#555';
+  ctx.font = font(13);
+  ctx.textAlign = 'right';
+  ctx.fillText(`${order.orderNo} · ${order.date}`, W - 40, 66);
+  ctx.textAlign = 'left';
+  ctx.strokeStyle = '#111';
+  ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(40, 96); ctx.lineTo(W - 40, 96); ctx.stroke();
+
+  let y = 128;
+  meta.forEach(([label, value]) => {
+    ctx.font = font(11, '700'); ctx.fillStyle = '#777';
+    ctx.fillText(label.toUpperCase(), 40, y);
+    ctx.font = font(14, '600'); ctx.fillStyle = '#111';
+    ctx.fillText(String(value), 180, y);
+    y += 24;
+  });
+  y += 14;
+
+  ctx.fillStyle = '#f4f5f7'; ctx.fillRect(40, y, W - 80, 30);
+  ctx.font = font(11, '800'); ctx.fillStyle = '#444';
+  ctx.fillText('CAR', 160, y + 19);
+  ctx.fillText('SIZE', 500, y + 19);
+  ctx.fillText('QTY', 620, y + 19);
+  ctx.textAlign = 'right'; ctx.fillText('AMOUNT', W - 40, y + 19); ctx.textAlign = 'left';
+  y += 30;
+
+  const images = await Promise.all(order.lines.map(l => loadImage(l.car.image).catch(() => null)));
+  order.lines.forEach((line, i) => {
+    const img = images[i];
+    if (img) {
+      const s = Math.min(100 / img.width, 72 / img.height);
+      const w = img.width * s, h = img.height * s;
+      ctx.drawImage(img, 48 + (100 - w) / 2, y + 8 + (72 - h) / 2, w, h);
+    }
+    ctx.strokeStyle = '#ddd'; ctx.lineWidth = 1; ctx.strokeRect(48, y + 8, 100, 72);
+    ctx.fillStyle = '#111'; ctx.font = font(15, '800'); ctx.fillText(line.car.name, 160, y + 26);
+    ctx.fillStyle = '#555'; ctx.font = font(12); ctx.fillText(`${line.car.brand} · ${line.car.color}`, 160, y + 45);
+    ctx.fillStyle = '#777'; ctx.font = font(11); ctx.fillText(`${money(priceOf(line.car))} each`, 160, y + 62);
+    ctx.fillStyle = '#111'; ctx.font = font(13, '700');
+    ctx.fillText(line.size, 500, y + 34);
+    ctx.fillText(String(line.qty), 620, y + 34);
+    ctx.textAlign = 'right'; ctx.font = font(15, '800');
+    ctx.fillText(money(priceOf(line.car) * line.qty), W - 40, y + 34);
+    ctx.textAlign = 'left';
+    ctx.strokeStyle = '#eee';
+    ctx.beginPath(); ctx.moveTo(40, y + rowH - 4); ctx.lineTo(W - 40, y + rowH - 4); ctx.stroke();
+    y += rowH;
+  });
+
+  y += 10;
+  ctx.fillStyle = '#111'; ctx.font = font(15, '800');
+  ctx.fillText(`Total cars: ${order.lines.reduce((s, l) => s + l.qty, 0)}`, 40, y);
+  ctx.textAlign = 'right'; ctx.fillStyle = '#666'; ctx.font = font(13, '700');
+  ctx.fillText('TOTAL PAYMENT', W - 200, y);
+  ctx.fillStyle = '#ff6a2b'; ctx.font = font(26, '800');
+  ctx.fillText(money(order.total), W - 40, y + 26);
+  ctx.textAlign = 'left';
+  y += 70;
+  ctx.strokeStyle = '#111'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(40, y); ctx.lineTo(W - 40, y); ctx.stroke();
+  y += 18;
+
+  const qr = await loadImage('assets/facebook-qr.png').catch(() => null);
+  if (qr) ctx.drawImage(qr, 40, y, 90, 90);
+  else { ctx.strokeStyle = '#ddd'; ctx.lineWidth = 1; ctx.strokeRect(40, y, 90, 90); }
+  ctx.fillStyle = '#777'; ctx.font = font(10, '700');
+  ctx.fillText('SEND PHOTOS OF THE CARS YOU WANT', 150, y + 16);
+  ctx.fillStyle = '#111'; ctx.font = font(16, '800');
+  ctx.fillText('Message the seller on Facebook', 150, y + 40);
+  ctx.font = font(13, '700');
+  ctx.fillText(SELLER_FB_LABEL, 150, y + 62);
+  ctx.fillStyle = '#555'; ctx.font = font(11);
+  ctx.fillText('Scan the QR code or open the link, then send this receipt and your photos.', 150, y + 82);
+
+  const link = document.createElement('a');
+  link.download = `${order.orderNo}-receipt.png`;
+  link.href = canvas.toDataURL('image/png');
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  showToast('Receipt image downloaded');
+}
+
+/* Events */
+$('#filterChips').addEventListener('click', e => {
+  const btn = e.target.closest('[data-brand]');
+  if (!btn) return;
+  state.filter = btn.dataset.brand;
+  renderChips();
+  renderCars();
+});
+
+$('#searchInput').addEventListener('input', e => {
+  state.query = e.target.value;
+  renderCars();
+});
+
+$('#sortSelect').addEventListener('change', e => {
+  state.sort = e.target.value;
+  renderCars();
+});
+
+$('#resetFilters').addEventListener('click', () => {
+  state.filter = 'All';
+  state.query = '';
+  state.size = 'All';
+  $('#searchInput').value = '';
+  $('#sizeSelect').value = 'All';
+  renderChips();
+  renderCars();
+});
+
+$('#sizeSelect').addEventListener('change', e => {
+  state.size = e.target.value;
+  renderCars();
+});
+
+$('#carGrid').addEventListener('click', e => {
+  const view3d = e.target.closest('[data-3d]');
+  if (view3d) { openModel(view3d.getAttribute('data-3d')); return; }
+  const add = e.target.closest('[data-add]');
+  if (add) { addToCart(add.dataset.add); return; }
+  const detail = e.target.closest('[data-detail]');
+  if (detail) openDetail(detail.dataset.detail);
+});
+
+$('#detailAdd').addEventListener('click', () => {
+  if (detailCurrentId) addToCart(detailCurrentId);
+});
+
+$('#detail3d').addEventListener('click', () => {
+  if (detailCurrentId) openModel(detailCurrentId);
+});
+
+$('#cartToggle').addEventListener('click', openCart);
+$('#visitOrderBtn').addEventListener('click', () => {
+  $('#collection').scrollIntoView({ behavior: 'smooth' });
+  openCart();
+});
+$('#closeCart').addEventListener('click', closeCart);
+$('#overlay').addEventListener('click', () => {
+  closeCart();
+  closeModal('modelModal');
+  $$('.modal').forEach(m => { m.hidden = true; });
+});
+
+$$('[data-close]').forEach(btn => btn.addEventListener('click', () => closeModal(btn.dataset.close)));
+
+$('#cartItems').addEventListener('click', e => {
+  const qty = e.target.closest('[data-qty]');
+  if (qty) { changeQty(qty.dataset.qty, Number(qty.dataset.delta)); return; }
+  const remove = e.target.closest('[data-remove]');
+  if (remove) { delete cart[remove.dataset.remove]; saveCart(); renderCars(); renderCart(); }
+});
+
+$$('input[name="method"]').forEach(radio => radio.addEventListener('change', syncMethod));
+
+$('#useCapri').addEventListener('click', () => {
+  $('#deliveryAddress').value = 'Capri, Novaliches, Quezon City';
+  syncMethod();
+  $('#deliveryAddress').focus();
+});
+
+$('#orderForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const lines = cartLines();
+  if (!lines.length) { showToast('Add at least one car first.'); return; }
+
+  const name = $('#customerName').value.trim();
+  if (!name) { $('#customerName').focus(); showToast('Please enter your name.'); return; }
+
+  const method = $('input[name="method"]:checked').value;
+  const address = $('#deliveryAddress').value.trim();
+  if (method === 'Deliver' && !address) {
+    $('#deliveryAddress').focus();
+    showToast('Please enter the delivery address.');
+    return;
+  }
+
+  const date = new Date();
+  const orderNo = `ORD-${date.getFullYear()}${String(date.getMonth() + 1).padStart(2, '0')}${String(date.getDate()).padStart(2, '0')}-${Math.floor(1000 + Math.random() * 9000)}`;
+  currentOrder = {
+    orderNo,
+    date: date.toLocaleString('en-PH', { dateStyle: 'medium', timeStyle: 'short' }),
+    name,
+    contact: $('#customerContact').value.trim(),
+    method,
+    address,
+    notes: $('#orderNotes').value.trim(),
+    photoLink: $('#photoLink').value.trim(),
+    lines,
+    total: totalPayment(lines)
+  };
+
+  buildPrintArea(currentOrder);
+  $('#successText').textContent = `${lines.reduce((s, l) => s + l.qty, 0)} car(s) prepared for ${name}. Total payment: ${money(currentOrder.total)}. Send this slip or photos of the cars you want to ${SELLER_FB_LABEL}.`;
+  $('#successModal').hidden = false;
+});
+
+$('#printBtn').addEventListener('click', () => window.print());
+$('#downloadBtn').addEventListener('click', downloadReceipt);
+$('#closeSuccess').addEventListener('click', () => closeModal('successModal'));
+
+$('#fbContactBtn').addEventListener('click', () => {
+  if (!currentOrder) return;
+  const summary = [
+    `Capri Diecast Garage order ${currentOrder.orderNo}`,
+    ...currentOrder.lines.map(l => `${l.car.brand} ${l.car.name} (${l.size}) × ${l.qty} = ${money(priceOf(l.car) * l.qty)}`),
+    `Total payment: ${money(currentOrder.total)}`,
+    `Name: ${currentOrder.name}`
+  ].join('\n');
+  if (navigator.clipboard?.writeText) navigator.clipboard.writeText(summary).catch(() => {});
+  showToast('Order copied — paste it in your Facebook message');
+});
+
+$('#newOrderBtn').addEventListener('click', () => {
+  cart = {};
+  saveCart();
+  currentOrder = null;
+  $('#orderForm').reset();
+  syncMethod();
+  renderCars();
+  renderCart();
+  closeModal('successModal');
+  closeCart();
+  showToast('Ready for a new order');
+});
+
+/* Init */
+$('#heroCarCount').textContent = CARS.length;
+$('#statCarCount').textContent = CARS.length;
+renderChips();
+renderCars();
+renderCart();
+syncMethod();
