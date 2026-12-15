@@ -545,6 +545,7 @@ footer a { color: var(--accent-dark); text-decoration: underline; }
 .image-scroll img { width: 100%; height: auto; border-radius: 6px; background: #fff; }
 .image-actions { display: flex; gap: 10px; flex-wrap: wrap; }
 .image-actions .btn { flex: 1 1 150px; }
+.image-actions #saveReceiptBtn { flex: 1 1 100%; }
 
 /* Print-only order slip */
 #print-area { display: none; }

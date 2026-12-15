@@ -688,21 +688,42 @@ async function renderReceiptCanvas(order) {
   return canvas;
 }
 
+function isIOSDevice() {
+  return /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+}
+function isAndroidDevice() {
+  return /Android/i.test(navigator.userAgent);
+}
+function canShareFile(file) {
+  try {
+    return !!(navigator.canShare && navigator.share && navigator.canShare({ files: [file] }));
+  } catch (err) { return false; }
+}
+function downloadBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.download = filename;
+  link.href = url;
+  link.rel = 'noopener';
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+
 function openReceiptImage(blob, filename) {
   if (receiptBlobUrl) URL.revokeObjectURL(receiptBlobUrl);
   receiptBlob = blob;
   receiptFilename = filename;
   receiptBlobUrl = URL.createObjectURL(blob);
   $('#receiptImage').src = receiptBlobUrl;
-  let canShare = false;
-  try {
-    canShare = !!(navigator.canShare && navigator.share &&
-      navigator.canShare({ files: [new File([blob], filename, { type: 'image/png' })] }));
-  } catch (err) { canShare = false; }
+  const file = new File([blob], filename, { type: 'image/png' });
+  const canShare = canShareFile(file);
   $('#shareReceiptBtn').hidden = !canShare;
-  $('#imageHint').textContent = canShare
-    ? 'Tap “Share / save image”, or press and hold the image to save it to your photos.'
-    : 'Press and hold the image to save it to your photos.';
+  $('#imageHint').textContent = isIOSDevice() && canShare
+    ? 'Tap “Save to Photos / Gallery”, then choose “Save Image” in the share sheet.'
+    : 'Tap “Save to Photos / Gallery” to save the receipt to your device.';
   $('#imageModal').hidden = false;
 }
 
@@ -723,14 +744,7 @@ async function downloadReceipt() {
       openReceiptImage(blob, filename);
       return;
     }
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.download = filename;
-    link.href = url;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    downloadBlob(blob, filename);
     showToast('Receipt image downloaded');
   } catch (err) {
     console.error(err);
@@ -741,6 +755,24 @@ async function downloadReceipt() {
   }
 }
 
+$('#saveReceiptBtn').addEventListener('click', async () => {
+  if (!receiptBlob) return;
+  const file = new File([receiptBlob], receiptFilename, { type: 'image/png' });
+  if (isIOSDevice() && canShareFile(file)) {
+    try {
+      await navigator.share({ files: [file], title: 'Petron Collectibles receipt' });
+      showToast('Receipt saved to Photos');
+    } catch (err) {
+      if (err && err.name !== 'AbortError') showToast('Could not open the save sheet — press and hold the image to save it.');
+    }
+    return;
+  }
+  downloadBlob(receiptBlob, receiptFilename);
+  showToast(isAndroidDevice()
+    ? 'Receipt saved — open it from Gallery or Downloads'
+    : 'Receipt image saved');
+});
+
 $('#shareReceiptBtn').addEventListener('click', async () => {
   if (!receiptBlob) return;
   const file = new File([receiptBlob], receiptFilename, { type: 'image/png' });
@@ -748,7 +780,7 @@ $('#shareReceiptBtn').addEventListener('click', async () => {
     await navigator.share({ files: [file], title: 'Petron Collectibles receipt', text: 'Petron Collectibles order receipt' });
     closeModal('imageModal');
   } catch (err) {
-    if (err && err.name !== 'AbortError') showToast('Sharing is unavailable — press and hold the image to save it.');
+    if (err && err.name !== 'AbortError') showToast('Sharing is unavailable — tap Save to Photos / Gallery instead.');
   }
 });
 
