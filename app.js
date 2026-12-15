@@ -1,4 +1,4 @@
-/* Capri Diecast Garage — collection showcase and printable order system */
+/* Petron Collectibles — limited cars showcase and printable order system */
 
 const CARS = [
   { id: '01', name: 'Aventador LP700-4 Roadster', brand: 'Lamborghini', family: 'Aventador', color: 'Orange', scale: '1:24', image: 'assets/cars/01-aventador-roadster-orange.jpg', desc: 'Open-top V12 flagship in vivid orange, presented in the black and red Patton display box.' },
@@ -94,6 +94,9 @@ CARS.push(...uniqueCars);
 /* Pricing by display scale. The two Petron promo castings have no stated scale,
    so they are charged at the 1:32 rate and labelled as such. */
 const PRICES = { '1:24': 600, '1:32': 350, Promo: 350 };
+/* Cars that are no longer available. Add an id here to mark it out of stock. */
+const OUT_OF_STOCK = new Set(['09']);
+function isOutOfStock(car) { return OUT_OF_STOCK.has(car.id); }
 const SELLER_FB = 'https://www.facebook.com/pangelinopaul';
 const SELLER_FB_LABEL = 'facebook.com/pangelinopaul';
 function priceOfSize(size) { return PRICES[size] ?? 350; }
@@ -285,7 +288,7 @@ try {
   Object.entries(saved).forEach(([key, qty]) => {
     const id = key.includes('|') ? key.split('|')[0] : key;
     const car = CARS.find(c => c.id === id);
-    if (car && Number(qty) > 0) cart[id] = Number(qty);
+    if (car && Number(qty) > 0 && !isOutOfStock(car)) cart[id] = Number(qty);
     else cartChanged = true;
   });
 } catch (e) {
@@ -301,7 +304,7 @@ function saveCart() {
 if (cartChanged) saveCart();
 
 function cartLines() {
-  return CARS.filter(c => cart[c.id] > 0).map(c => ({ car: c, size: sizeOf(c), qty: cart[c.id] }));
+  return CARS.filter(c => cart[c.id] > 0 && !isOutOfStock(c)).map(c => ({ car: c, size: sizeOf(c), qty: cart[c.id] }));
 }
 
 function totalCars() {
@@ -329,7 +332,7 @@ function visibleCars() {
   let list = CARS.filter(c => {
     const matchesBrand = state.filter === 'All' || c.brand === state.filter;
     const matchesSize = state.size === 'All' || sizeOf(c) === state.size;
-    const haystack = `${c.name} ${c.brand} ${c.family} ${c.color} ${c.desc} ${sizeOf(c)}`.toLowerCase();
+    const haystack = `${c.name} ${c.brand} ${c.family} ${c.color} ${c.desc} ${sizeOf(c)} ${isOutOfStock(c) ? 'out of stock' : ''}`.toLowerCase();
     return matchesBrand && matchesSize && (!q || haystack.includes(q));
   });
   if (state.sort === 'name') list = [...list].sort((a, b) => a.name.localeCompare(b.name) || a.color.localeCompare(b.color));
@@ -343,8 +346,9 @@ function renderCars() {
   $('#emptyState').hidden = list.length > 0;
   $('#carGrid').innerHTML = list.map(c => {
     const inCart = cart[c.id] || 0;
+    const oos = isOutOfStock(c);
     return `
-    <article class="car-card box-${boxStyle(c)}">
+    <article class="car-card box-${boxStyle(c)}${oos ? ' out-of-stock' : ''}">
       <button class="car-image" type="button" data-detail="${c.id}" aria-label="View details for ${escapeHtml(c.name)}">
         <span class="box-top">
           <span class="box-logo">${brandLogo(c.brand)}</span>
@@ -353,6 +357,7 @@ function renderCars() {
         </span>
         <span class="box-window">
           <img src="${c.image}" alt="${escapeHtml(c.brand)} ${escapeHtml(c.name)} in ${escapeHtml(c.color)}">
+          ${oos ? '<span class="stock-flag">Out of stock</span>' : ''}
         </span>
         <span class="box-bottom">
           <span class="box-script">${escapeHtml(boxScript(c))}</span>
@@ -366,11 +371,12 @@ function renderCars() {
           <span class="tag">${escapeHtml(c.color)}</span>
           <span class="tag">${escapeHtml(sizeOf(c))}</span>
           <span class="tag tag-price">${money(priceOf(c))}</span>
+          ${oos ? '<span class="tag tag-stock">Out of stock</span>' : ''}
         </div>
         <p class="car-desc">${escapeHtml(c.desc)}</p>
         <div class="card-foot">
           <button class="view-3d" type="button" data-3d="${c.id}" aria-label="View 3D model of ${escapeHtml(c.name)}">◐ 3D view</button>
-          <button class="add-btn${inCart ? ' added' : ''}" type="button" data-add="${c.id}">${inCart ? `Added · ${inCart}` : `Add · ${money(priceOf(c))}`}</button>
+          <button class="add-btn${inCart ? ' added' : ''}" type="button" data-add="${c.id}"${oos ? ' disabled' : ''}>${oos ? 'Out of stock' : (inCart ? `Added · ${inCart}` : `Add · ${money(priceOf(c))}`)}</button>
         </div>
       </div>
     </article>
@@ -410,7 +416,9 @@ function renderCart() {
 }
 
 function addToCart(id) {
-  if (!CARS.some(c => c.id === id)) return;
+  const car = CARS.find(c => c.id === id);
+  if (!car) return;
+  if (isOutOfStock(car)) { showToast(`${car.name} is out of stock`); return; }
   cart[id] = (cart[id] || 0) + 1;
   saveCart();
   renderCars();
@@ -457,10 +465,12 @@ function openDetail(id) {
   $('#detailBrand').textContent = car.brand;
   $('#detailTitle').textContent = car.name;
   const inCart = cart[id] || 0;
-  $('#detailMeta').textContent = `${car.color} · ${sizeOf(car)} · Boxed`;
+  const oos = isOutOfStock(car);
+  $('#detailMeta').textContent = `${car.color} · ${sizeOf(car)} · ${oos ? 'Out of stock' : 'Boxed'}`;
   $('#detailPrice').textContent = `${money(priceOf(car))} each`;
   $('#detailDesc').textContent = car.desc;
-  $('#detailAdd').textContent = inCart ? `Add another · ${inCart} in cart` : 'Add to order';
+  $('#detailAdd').disabled = oos;
+  $('#detailAdd').textContent = oos ? 'Out of stock' : (inCart ? `Add another · ${inCart} in cart` : 'Add to order');
   $('#detailModal').hidden = false;
   $('#overlay').hidden = false;
 }
@@ -518,8 +528,8 @@ function buildPrintArea(order) {
 
   const receiptHtml = `
     <div class="slip-head">
-      <h1>Capri Diecast Garage — Order Slip</h1>
-      <p>${escapeHtml(order.orderNo)} · Printed ${escapeHtml(order.date)}</p>
+      <h1>Petron Collectibles — Order Slip</h1>
+      <p>Limited cars only · ${escapeHtml(order.orderNo)} · Printed ${escapeHtml(order.date)}</p>
     </div>
     <div class="slip-meta">
       <div><span>Customer</span><strong>${escapeHtml(order.name)}</strong></div>
@@ -585,9 +595,9 @@ async function downloadReceipt() {
   ctx.fillRect(0, 0, W, H);
   const font = (size, weight = '') => `${weight} ${size}px "Segoe UI", Arial, sans-serif`;
 
-  ctx.fillStyle = '#ff6a2b';
+  ctx.fillStyle = '#e3001f';
   ctx.font = font(13, '800');
-  ctx.fillText('CAPRI DIECAST GARAGE', 40, 42);
+  ctx.fillText('PETRON COLLECTIBLES · LIMITED CARS ONLY', 40, 42);
   ctx.fillStyle = '#111';
   ctx.font = font(28, '800');
   ctx.fillText('ORDER SLIP', 40, 78);
@@ -798,7 +808,7 @@ $('#closeSuccess').addEventListener('click', () => closeModal('successModal'));
 $('#fbContactBtn').addEventListener('click', () => {
   if (!currentOrder) return;
   const summary = [
-    `Capri Diecast Garage order ${currentOrder.orderNo}`,
+    `Petron Collectibles order ${currentOrder.orderNo} (limited cars only)`,
     ...currentOrder.lines.map(l => `${l.car.brand} ${l.car.name} (${l.size}) × ${l.qty} = ${money(priceOf(l.car) * l.qty)}`),
     `Total payment: ${money(currentOrder.total)}`,
     `Name: ${currentOrder.name}`
