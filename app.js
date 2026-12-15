@@ -438,6 +438,7 @@ function changeQty(id, delta) {
 function showToast(message) {
   const toast = $('#toast');
   toast.textContent = message;
+  toast.classList.toggle('toast-top', !!$('.modal:not([hidden])'));
   toast.classList.add('show');
   clearTimeout(showToast.timer);
   showToast.timer = setTimeout(() => toast.classList.remove('show'), 2200);
@@ -498,6 +499,11 @@ function openModel(id) {
 function closeModal(id) {
   $('#' + id).hidden = true;
   if (id === 'modelModal') $('#modelFrame').src = '';
+  if (id === 'imageModal' && receiptBlobUrl) {
+    URL.revokeObjectURL(receiptBlobUrl);
+    receiptBlobUrl = null;
+    $('#receiptImage').src = '';
+  }
   if (!$('#cartDrawer').classList.contains('open')) $('#overlay').hidden = true;
 }
 
@@ -561,6 +567,12 @@ function buildPrintArea(order) {
   $('#receiptPreview').innerHTML = receiptHtml;
 }
 
+const RECEIPT_IMG = window.RECEIPT_IMAGES || {};
+function receiptSrc(src) { return RECEIPT_IMG[src] || src; }
+let receiptBlob = null;
+let receiptBlobUrl = null;
+let receiptFilename = 'receipt.png';
+
 function loadImage(src) {
   return new Promise((resolve, reject) => {
     const img = new Image();
@@ -570,9 +582,7 @@ function loadImage(src) {
   });
 }
 
-async function downloadReceipt() {
-  if (!currentOrder) return;
-  const order = currentOrder;
+async function renderReceiptCanvas(order) {
   const W = 900;
   const rowH = 116;
   const meta = [
@@ -628,7 +638,7 @@ async function downloadReceipt() {
   ctx.textAlign = 'right'; ctx.fillText('AMOUNT', W - 40, y + 19); ctx.textAlign = 'left';
   y += 30;
 
-  const images = await Promise.all(order.lines.map(l => loadImage(l.car.image).catch(() => null)));
+  const images = await Promise.all(order.lines.map(l => loadImage(receiptSrc(l.car.image)).catch(() => null)));
   order.lines.forEach((line, i) => {
     const img = images[i];
     if (img) {
@@ -656,7 +666,7 @@ async function downloadReceipt() {
   ctx.fillText(`Total cars: ${order.lines.reduce((s, l) => s + l.qty, 0)}`, 40, y);
   ctx.textAlign = 'right'; ctx.fillStyle = '#666'; ctx.font = font(13, '700');
   ctx.fillText('TOTAL PAYMENT', W - 200, y);
-  ctx.fillStyle = '#ff6a2b'; ctx.font = font(26, '800');
+  ctx.fillStyle = '#e3001f'; ctx.font = font(26, '800');
   ctx.fillText(money(order.total), W - 40, y + 26);
   ctx.textAlign = 'left';
   y += 70;
@@ -664,7 +674,7 @@ async function downloadReceipt() {
   ctx.beginPath(); ctx.moveTo(40, y); ctx.lineTo(W - 40, y); ctx.stroke();
   y += 18;
 
-  const qr = await loadImage('assets/facebook-qr.png').catch(() => null);
+  const qr = await loadImage(receiptSrc('assets/facebook-qr.png')).catch(() => null);
   if (qr) ctx.drawImage(qr, 40, y, 90, 90);
   else { ctx.strokeStyle = '#ddd'; ctx.lineWidth = 1; ctx.strokeRect(40, y, 90, 90); }
   ctx.fillStyle = '#777'; ctx.font = font(10, '700');
@@ -675,15 +685,72 @@ async function downloadReceipt() {
   ctx.fillText(SELLER_FB_LABEL, 150, y + 62);
   ctx.fillStyle = '#555'; ctx.font = font(11);
   ctx.fillText('Scan the QR code or open the link, then send this receipt and your photos.', 150, y + 82);
-
-  const link = document.createElement('a');
-  link.download = `${order.orderNo}-receipt.png`;
-  link.href = canvas.toDataURL('image/png');
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  showToast('Receipt image downloaded');
+  return canvas;
 }
+
+function openReceiptImage(blob, filename) {
+  if (receiptBlobUrl) URL.revokeObjectURL(receiptBlobUrl);
+  receiptBlob = blob;
+  receiptFilename = filename;
+  receiptBlobUrl = URL.createObjectURL(blob);
+  $('#receiptImage').src = receiptBlobUrl;
+  let canShare = false;
+  try {
+    canShare = !!(navigator.canShare && navigator.share &&
+      navigator.canShare({ files: [new File([blob], filename, { type: 'image/png' })] }));
+  } catch (err) { canShare = false; }
+  $('#shareReceiptBtn').hidden = !canShare;
+  $('#imageHint').textContent = canShare
+    ? 'Tap “Share / save image”, or press and hold the image to save it to your photos.'
+    : 'Press and hold the image to save it to your photos.';
+  $('#imageModal').hidden = false;
+}
+
+async function downloadReceipt() {
+  if (!currentOrder) return;
+  const btn = $('#downloadBtn');
+  const label = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = 'Preparing image…';
+  try {
+    const order = currentOrder;
+    const canvas = await renderReceiptCanvas(order);
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+    if (!blob) throw new Error('Canvas export failed');
+    const filename = `Petron-Collectibles-${order.orderNo}-receipt.png`;
+    const isTouch = window.matchMedia('(pointer: coarse)').matches || window.innerWidth <= 720;
+    if (isTouch) {
+      openReceiptImage(blob, filename);
+      return;
+    }
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.download = filename;
+    link.href = url;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    showToast('Receipt image downloaded');
+  } catch (err) {
+    console.error(err);
+    showToast('Could not create the receipt image. Please try Print / save as PDF.');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = label;
+  }
+}
+
+$('#shareReceiptBtn').addEventListener('click', async () => {
+  if (!receiptBlob) return;
+  const file = new File([receiptBlob], receiptFilename, { type: 'image/png' });
+  try {
+    await navigator.share({ files: [file], title: 'Petron Collectibles receipt', text: 'Petron Collectibles order receipt' });
+    closeModal('imageModal');
+  } catch (err) {
+    if (err && err.name !== 'AbortError') showToast('Sharing is unavailable — press and hold the image to save it.');
+  }
+});
 
 /* Events */
 $('#filterChips').addEventListener('click', e => {
@@ -797,6 +864,8 @@ $('#orderForm').addEventListener('submit', e => {
   };
 
   buildPrintArea(currentOrder);
+  $('#toast').classList.remove('show');
+  closeCart();
   $('#successText').textContent = `${lines.reduce((s, l) => s + l.qty, 0)} car(s) prepared for ${name}. Total payment: ${money(currentOrder.total)}. Send this slip or photos of the cars you want to ${SELLER_FB_LABEL}.`;
   $('#successModal').hidden = false;
 });
