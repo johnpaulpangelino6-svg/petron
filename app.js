@@ -499,11 +499,7 @@ function openModel(id) {
 function closeModal(id) {
   $('#' + id).hidden = true;
   if (id === 'modelModal') $('#modelFrame').src = '';
-  if (id === 'imageModal' && receiptBlobUrl) {
-    URL.revokeObjectURL(receiptBlobUrl);
-    receiptBlobUrl = null;
-    $('#receiptImage').src = '';
-  }
+  if (id === 'imageModal') $('#receiptImage').src = '';
   if (!$('#cartDrawer').classList.contains('open')) $('#overlay').hidden = true;
 }
 
@@ -569,8 +565,7 @@ function buildPrintArea(order) {
 
 const RECEIPT_IMG = window.RECEIPT_IMAGES || {};
 function receiptSrc(src) { return RECEIPT_IMG[src] || src; }
-let receiptBlob = null;
-let receiptBlobUrl = null;
+let receiptDataUrl = '';
 let receiptFilename = 'receipt.png';
 
 function loadImage(src) {
@@ -695,13 +690,29 @@ function isIOSDevice() {
 function isAndroidDevice() {
   return /Android/i.test(navigator.userAgent);
 }
+function isTouchDevice() {
+  return window.matchMedia('(pointer: coarse)').matches || window.innerWidth <= 720 ||
+    isIOSDevice() || isAndroidDevice();
+}
+function dataUrlToBlob(dataUrl) {
+  const parts = dataUrl.split(',');
+  const mime = (parts[0].match(/data:([^;]+)/) || [])[1] || 'image/png';
+  const bin = atob(parts[1]);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new Blob([bytes], { type: mime });
+}
+function makeShareFile(blob, name) {
+  try { return new File([blob], name, { type: 'image/png' }); }
+  catch (err) { return null; }
+}
 function canShareFile(file) {
+  if (!file) return false;
   try {
     return !!(navigator.canShare && navigator.share && navigator.canShare({ files: [file] }));
   } catch (err) { return false; }
 }
-function downloadBlob(blob, filename) {
-  const url = URL.createObjectURL(blob);
+function triggerDownload(url, filename) {
   const link = document.createElement('a');
   link.download = filename;
   link.href = url;
@@ -709,21 +720,35 @@ function downloadBlob(blob, filename) {
   document.body.appendChild(link);
   link.click();
   link.remove();
+}
+function downloadBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  triggerDownload(url, filename);
   setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
+function openImageInNewTab(dataUrl) {
+  const w = window.open('', '_blank');
+  if (!w) return false;
+  try {
+    w.document.write('<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><title>Petron Collectibles receipt</title><style>html,body{margin:0;background:#111;min-height:100%;display:flex;align-items:flex-start;justify-content:center}img{display:block;width:100%;height:auto;max-width:900px;background:#fff}</style></head><body><img src="' + dataUrl + '" alt="Petron Collectibles order receipt"></body></html>');
+    w.document.close();
+    return true;
+  } catch (err) {
+    try { w.location.href = dataUrl; return true; } catch (e) { return false; }
+  }
+}
 
-function openReceiptImage(blob, filename) {
-  if (receiptBlobUrl) URL.revokeObjectURL(receiptBlobUrl);
-  receiptBlob = blob;
+function openReceiptImage(dataUrl, filename) {
+  receiptDataUrl = dataUrl;
   receiptFilename = filename;
-  receiptBlobUrl = URL.createObjectURL(blob);
-  $('#receiptImage').src = receiptBlobUrl;
-  const file = new File([blob], filename, { type: 'image/png' });
+  $('#receiptImage').src = dataUrl;
+  const blob = dataUrlToBlob(dataUrl);
+  const file = makeShareFile(blob, filename);
   const canShare = canShareFile(file);
   $('#shareReceiptBtn').hidden = !canShare;
   $('#imageHint').textContent = isIOSDevice() && canShare
-    ? 'Tap “Save to Photos / Gallery”, then choose “Save Image” in the share sheet.'
-    : 'Tap “Save to Photos / Gallery” to save the receipt to your device.';
+    ? 'Tap “Save to Photos / Gallery”, then choose “Save Image”. You can also press and hold the image.'
+    : 'Tap “Save to Photos / Gallery”, or press and hold the image and choose “Save Image / Download image”.';
   $('#imageModal').hidden = false;
 }
 
@@ -736,15 +761,13 @@ async function downloadReceipt() {
   try {
     const order = currentOrder;
     const canvas = await renderReceiptCanvas(order);
-    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
-    if (!blob) throw new Error('Canvas export failed');
+    const dataUrl = canvas.toDataURL('image/png');
     const filename = `Petron-Collectibles-${order.orderNo}-receipt.png`;
-    const isTouch = window.matchMedia('(pointer: coarse)').matches || window.innerWidth <= 720;
-    if (isTouch) {
-      openReceiptImage(blob, filename);
+    if (isTouchDevice()) {
+      openReceiptImage(dataUrl, filename);
       return;
     }
-    downloadBlob(blob, filename);
+    downloadBlob(dataUrlToBlob(dataUrl), filename);
     showToast('Receipt image downloaded');
   } catch (err) {
     console.error(err);
@@ -756,26 +779,42 @@ async function downloadReceipt() {
 }
 
 $('#saveReceiptBtn').addEventListener('click', async () => {
-  if (!receiptBlob) return;
-  const file = new File([receiptBlob], receiptFilename, { type: 'image/png' });
+  if (!receiptDataUrl) return;
+  const blob = dataUrlToBlob(receiptDataUrl);
+  const file = makeShareFile(blob, receiptFilename);
   if (isIOSDevice() && canShareFile(file)) {
     try {
       await navigator.share({ files: [file], title: 'Petron Collectibles receipt' });
       showToast('Receipt saved to Photos');
     } catch (err) {
-      if (err && err.name !== 'AbortError') showToast('Could not open the save sheet — press and hold the image to save it.');
+      if (err && err.name !== 'AbortError') {
+        openImageInNewTab(receiptDataUrl);
+        showToast('Press and hold the image, then tap “Save Image”');
+      }
     }
     return;
   }
-  downloadBlob(receiptBlob, receiptFilename);
+  if (isIOSDevice()) {
+    openImageInNewTab(receiptDataUrl);
+    showToast('Press and hold the opened image, then tap “Save Image”');
+    return;
+  }
+  triggerDownload(receiptDataUrl, receiptFilename);
   showToast(isAndroidDevice()
-    ? 'Receipt saved — open it from Gallery or Downloads'
+    ? 'Receipt saved — check Gallery or Downloads'
     : 'Receipt image saved');
 });
 
+$('#openReceiptBtn').addEventListener('click', () => {
+  if (!receiptDataUrl) return;
+  if (!openImageInNewTab(receiptDataUrl)) showToast('Allow pop-ups, or press and hold the image above to save it.');
+});
+
 $('#shareReceiptBtn').addEventListener('click', async () => {
-  if (!receiptBlob) return;
-  const file = new File([receiptBlob], receiptFilename, { type: 'image/png' });
+  if (!receiptDataUrl) return;
+  const blob = dataUrlToBlob(receiptDataUrl);
+  const file = makeShareFile(blob, receiptFilename);
+  if (!canShareFile(file)) { showToast('Sharing is unavailable — tap Save to Photos / Gallery instead.'); return; }
   try {
     await navigator.share({ files: [file], title: 'Petron Collectibles receipt', text: 'Petron Collectibles order receipt' });
     closeModal('imageModal');
@@ -931,6 +970,41 @@ $('#newOrderBtn').addEventListener('click', () => {
   showToast('Ready for a new order');
 });
 
+/* Live visitor counter (Abacus public counter) with a local fallback when offline */
+const VISIT_API = 'https://abacus.jasoncameron.dev';
+const VISIT_NS = 'petron-collectibles-capri';
+const VISIT_KEY = 'visits';
+const VISIT_SEEN = 'petron-visit-counted';
+const VISIT_LOCAL = 'petron-visit-fallback';
+
+async function initVisitorCounter() {
+  const el = $('#visitorCount');
+  if (!el) return;
+  let counted = false;
+  try { counted = sessionStorage.getItem(VISIT_SEEN) === '1'; } catch (e) {}
+  let total = null;
+  try {
+    const res = await fetch(`${VISIT_API}/${counted ? 'get' : 'hit'}/${VISIT_NS}/${VISIT_KEY}`, { cache: 'no-store' });
+    if (res.ok) {
+      const data = await res.json();
+      if (typeof data.value === 'number' && isFinite(data.value)) total = data.value;
+    }
+  } catch (e) {}
+  if (total !== null) {
+    try { sessionStorage.setItem(VISIT_SEEN, '1'); } catch (e) {}
+  } else {
+    let local = Number(localStorage.getItem(VISIT_LOCAL) || 0);
+    if (!counted) {
+      local += 1;
+      try { localStorage.setItem(VISIT_LOCAL, String(local)); sessionStorage.setItem(VISIT_SEEN, '1'); } catch (e) {}
+    }
+    total = local;
+    el.title = 'Offline estimate for this browser';
+  }
+  el.textContent = total.toLocaleString('en-US');
+  el.classList.add('ready');
+}
+
 /* Init */
 $('#heroCarCount').textContent = CARS.length;
 $('#statCarCount').textContent = CARS.length;
@@ -938,3 +1012,4 @@ renderChips();
 renderCars();
 renderCart();
 syncMethod();
+initVisitorCounter();
