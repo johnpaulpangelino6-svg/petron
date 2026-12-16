@@ -874,15 +874,89 @@ function orderPayload(order) {
     }))
   };
 }
+function slipFieldEncode(value) {
+  return encodeURIComponent(String(value == null ? '' : value)).replace(/%20/g, '+');
+}
+function slipFieldDecode(value) {
+  return decodeURIComponent(String(value || '').replace(/\+/g, ' '));
+}
+/* Compact v2 slip payload: 2|orderNo|ts36|name|contact|method|address|notes|id:qty,...
+   Car details are looked up from the catalogue on the receiving end, so the link
+   only carries ids, quantities and any price/size that differs from the defaults. */
+function compactSlipPayload(order) {
+  const ts = Number.isFinite(Number(order.ts)) && Number(order.ts) > 0
+    ? Number(order.ts)
+    : (Date.parse(order.date) || Date.now());
+  const items = order.lines.map(line => {
+    const car = line.car || {};
+    const size = line.size === '1:24' ? '1:24' : '1:32';
+    const price = linePrice(line);
+    let out = `${car.id || ''}:${Math.max(1, Math.min(99, Number(line.qty) || 1))}`;
+    const customPrice = price !== priceOf(car);
+    const customSize = size !== sizeOf(car);
+    if (customPrice || customSize) out += `:${price}`;
+    if (customSize) out += `:${size === '1:24' ? '4' : '2'}`;
+    return out;
+  }).join(',');
+  return [
+    '2',
+    order.orderNo || 'ORD-SHARED',
+    ts.toString(36),
+    slipFieldEncode(order.name),
+    slipFieldEncode(order.contact),
+    order.method === 'Pickup' ? 'P' : 'D',
+    slipFieldEncode(order.address),
+    slipFieldEncode(order.notes),
+    items
+  ].join('|');
+}
+function decodeCompactSlip(text) {
+  const parts = text.split('|');
+  if (parts.length < 9 || parts[0] !== '2') return null;
+  const ts = parseInt(parts[2], 36);
+  const items = parts.slice(8).join('|').split(',').slice(0, 100);
+  const lines = items.map(item => {
+    const f = item.split(':');
+    const car = CARS.find(c => c.id === f[0]);
+    if (!car) return null;
+    const qty = Math.max(1, Math.min(99, parseInt(f[1], 10) || 1));
+    const priceNum = parseInt(f[2], 10);
+    const size = f[3] === '4' ? '1:24' : f[3] === '2' ? '1:32' : sizeOf(car);
+    return {
+      car,
+      size,
+      qty,
+      price: Number.isFinite(priceNum) ? priceNum : undefined
+    };
+  }).filter(Boolean);
+  if (!lines.length) return null;
+  return {
+    orderNo: String(parts[1] || 'ORD-SHARED').slice(0, 40),
+    date: Number.isFinite(ts) ? new Date(ts).toLocaleString('en-PH', { dateStyle: 'medium', timeStyle: 'short' }) : '',
+    name: slipFieldDecode(parts[3]).slice(0, 120) || 'Customer',
+    contact: slipFieldDecode(parts[4]).slice(0, 120),
+    method: parts[5] === 'P' ? 'Pickup' : 'Deliver',
+    address: slipFieldDecode(parts[6]).slice(0, 300),
+    notes: slipFieldDecode(parts[7]).slice(0, 300),
+    lines,
+    total: lines.reduce((s, l) => s + linePrice(l) * l.qty, 0)
+  };
+}
 function slipShareUrl(order) {
-  const encoded = utf8ToBase64(JSON.stringify(orderPayload(order)));
+  const encoded = utf8ToBase64(compactSlipPayload(order));
   return `${location.origin}${location.pathname}#slip=${encoded}`;
+}
+function currentSlipUrl(order) {
+  if (sharedSlipView && /(?:^#|&)slip=[A-Za-z0-9_-]+/.test(location.hash)) return location.href;
+  return slipShareUrl(order);
 }
 function decodeSharedSlip() {
   const match = location.hash.match(/(?:^#|&)slip=([A-Za-z0-9_-]+)/);
   if (!match) return null;
   try {
-    const data = JSON.parse(base64ToUtf8(match[1]));
+    const text = base64ToUtf8(match[1]);
+    if (text.startsWith('2|')) return decodeCompactSlip(text);
+    const data = JSON.parse(text);
     if (!data || data.v !== 1 || !Array.isArray(data.lines) || !data.lines.length) return null;
     const lines = data.lines.slice(0, 100).map(item => {
       const car = item.car || {};
@@ -928,6 +1002,14 @@ function showOrderSlip(order, shared) {
     : `${order.lines.reduce((s, l) => s + l.qty, 0)} car(s) prepared for ${order.name}. Total payment: ${money(order.total)}. Send this slip or photos of the cars you want to ${SELLER_FB_LABEL}.`;
   $('#newOrderBtn').hidden = !!shared;
   $('#backHomeBtn').hidden = !shared;
+  const linkBox = $('#slipLinkBox');
+  const linkInput = $('#slipLinkInput');
+  if (linkInput) linkInput.value = shared ? currentSlipUrl(order) : slipShareUrl(order);
+  if (linkBox) linkBox.hidden = !shared;
+  const linkLabel = $('#slipLinkLabel');
+  if (linkLabel) linkLabel.textContent = shared ? 'Share this order slip link' : 'Shareable order slip link';
+  const shareBtn = $('#shareLinkBtn');
+  if (shareBtn) shareBtn.textContent = shared ? 'Share this link' : 'Share order slip link';
   const back = $('#successModal [data-back="success"]');
   if (back) back.textContent = shared ? '← Home' : '← Back';
   $('#successModal').hidden = false;
@@ -1343,6 +1425,7 @@ $('#orderForm').addEventListener('submit', e => {
   const orderNo = `ORD-${date.getFullYear()}${String(date.getMonth() + 1).padStart(2, '0')}${String(date.getDate()).padStart(2, '0')}-${Math.floor(1000 + Math.random() * 9000)}`;
   currentOrder = {
     orderNo,
+    ts: date.getTime(),
     date: date.toLocaleString('en-PH', { dateStyle: 'medium', timeStyle: 'short' }),
     name,
     contact: $('#customerContact').value.trim(),
@@ -1377,7 +1460,7 @@ $('#fbContactBtn').addEventListener('click', () => {
 
 $('#shareLinkBtn').addEventListener('click', async () => {
   if (!currentOrder) return;
-  const url = slipShareUrl(currentOrder);
+  const url = currentSlipUrl(currentOrder);
   const input = $('#slipLinkInput');
   input.value = url;
   $('#slipLinkBox').hidden = false;
