@@ -776,6 +776,53 @@ function syncMethod() {
     : 'Optional meeting note, e.g. near the Capri gate';
 }
 
+/* Remember the delivery details on this device so returning customers
+   don't have to retype them after closing the site. */
+const DETAILS_KEY = 'petron-delivery-details';
+function readSavedDetails() {
+  try {
+    const data = JSON.parse(localStorage.getItem(DETAILS_KEY) || 'null');
+    if (!data || typeof data !== 'object') return null;
+    return {
+      name: String(data.name || ''),
+      contact: String(data.contact || ''),
+      method: data.method === 'Pickup' ? 'Pickup' : 'Deliver',
+      address: String(data.address || ''),
+      notes: String(data.notes || '')
+    };
+  } catch (e) {
+    return null;
+  }
+}
+function saveDeliveryDetails() {
+  try {
+    const checked = document.querySelector('input[name="method"]:checked');
+    const data = {
+      name: $('#customerName').value.trim(),
+      contact: $('#customerContact').value.trim(),
+      method: checked && checked.value === 'Pickup' ? 'Pickup' : 'Deliver',
+      address: $('#deliveryAddress').value.trim(),
+      notes: $('#orderNotes').value.trim()
+    };
+    if (!data.name && !data.contact && !data.address && !data.notes) {
+      localStorage.removeItem(DETAILS_KEY);
+      return;
+    }
+    localStorage.setItem(DETAILS_KEY, JSON.stringify(data));
+  } catch (e) {}
+}
+function restoreDeliveryDetails() {
+  const data = readSavedDetails();
+  if (!data) return;
+  $('#customerName').value = data.name;
+  $('#customerContact').value = data.contact;
+  $('#deliveryAddress').value = data.address;
+  $('#orderNotes').value = data.notes;
+  const radio = document.querySelector(`input[name="method"][value="${data.method}"]`);
+  if (radio) radio.checked = true;
+  syncMethod();
+}
+
 function buildPrintArea(order) {
   const rows = order.lines.map(line => {
     const { car, size, qty } = line;
@@ -1404,6 +1451,8 @@ $('#cartItems').addEventListener('click', e => {
 });
 
 $$('input[name="method"]').forEach(radio => radio.addEventListener('change', syncMethod));
+$('#orderForm').addEventListener('input', saveDeliveryDetails);
+$('#orderForm').addEventListener('change', saveDeliveryDetails);
 
 $('#orderForm').addEventListener('submit', e => {
   e.preventDefault();
@@ -1435,6 +1484,7 @@ $('#orderForm').addEventListener('submit', e => {
     lines,
     total: totalPayment(lines)
   };
+  saveDeliveryDetails();
 
   $('#toast').classList.remove('show');
   closeCart();
@@ -1506,6 +1556,7 @@ $('#newOrderBtn').addEventListener('click', () => {
   sharedSlipView = false;
   $('#slipLinkBox').hidden = true;
   $('#orderForm').reset();
+  restoreDeliveryDetails();
   syncMethod();
   renderCars();
   renderCart();
@@ -1557,6 +1608,7 @@ renderChips();
 renderCars();
 renderCart();
 syncMethod();
+restoreDeliveryDetails();
 const sharedOrder = decodeSharedSlip();
 if (sharedOrder) showOrderSlip(sharedOrder, true);
 initVisitorCounter();
