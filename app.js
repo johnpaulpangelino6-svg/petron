@@ -883,6 +883,11 @@ function isIOSDevice() {
 function isAndroidDevice() {
   return /Android/i.test(navigator.userAgent);
 }
+/* Facebook / Messenger / Instagram and similar in-app browsers silently ignore
+   <a download> clicks, so the save button must use the share sheet or long-press. */
+function isInAppBrowser() {
+  return /FBAN|FBAV|FB_IAB|FBNavigator|Messenger|Instagram|Line|MicroMessenger|Weibo|Twitter|LinkedInApp|Pinterest|Snapchat/i.test(navigator.userAgent);
+}
 function isTouchDevice() {
   return window.matchMedia('(pointer: coarse)').matches || window.innerWidth <= 720 ||
     isIOSDevice() || isAndroidDevice();
@@ -923,7 +928,7 @@ function openImageInNewTab(src) {
   const w = window.open('', '_blank');
   if (!w) return false;
   try {
-    w.document.write('<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><title>Petron Collectibles receipt</title><style>html,body{margin:0;background:#111;min-height:100%;display:flex;align-items:flex-start;justify-content:center}img{display:block;width:100%;height:auto;max-width:900px;background:#fff}</style></head><body><img src="' + src + '" alt="Petron Collectibles order receipt"></body></html>');
+    w.document.write('<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><title>Petron Collectibles receipt</title><style>html,body{margin:0;background:#fff;min-height:100%}body{display:flex;align-items:flex-start;justify-content:center}img{display:block;width:100%;height:auto;max-width:900px;background:#fff}</style></head><body><img src="' + src + '" alt="Petron Collectibles order receipt"></body></html>');
     w.document.close();
     return true;
   } catch (err) {
@@ -945,9 +950,15 @@ function openReceiptImage(dataUrl, filename) {
   const file = makeShareFile(receiptBlob, filename);
   const canShare = canShareFile(file);
   $('#shareReceiptBtn').hidden = !canShare;
-  $('#imageHint').textContent = isIOSDevice() && canShare
-    ? 'Tap “Save to Photos / Gallery”, then choose “Save Image”. You can also press and hold the image.'
-    : 'Tap “Save to Photos / Gallery”. If nothing downloads, press and hold the image and choose “Save Image”.';
+  if (isInAppBrowser()) {
+    $('#imageHint').textContent = canShare
+      ? 'Tap “Save to Photos / Gallery”, then choose “Save image” in the share sheet.'
+      : 'Tap “Save to Photos / Gallery” to open the image, then press and hold it and choose “Save image”.';
+  } else if (isIOSDevice() && canShare) {
+    $('#imageHint').textContent = 'Tap “Save to Photos / Gallery”, then choose “Save Image”. You can also press and hold the image.';
+  } else {
+    $('#imageHint').textContent = 'Tap “Save to Photos / Gallery”. If nothing downloads, press and hold the image and choose “Save Image”.';
+  }
   $('#imageModal').hidden = false;
 }
 
@@ -980,33 +991,54 @@ async function downloadReceipt() {
 
 $('#saveReceiptBtn').addEventListener('click', async () => {
   if (!receiptBlob) return;
+  const btn = $('#saveReceiptBtn');
+  const label = btn.textContent;
   const file = makeShareFile(receiptBlob, receiptFilename);
-  const fallback = () => {
-    if (!openImageInNewTab(receiptObjectUrl || receiptDataUrl)) {
-      showToast('Allow pop-ups, or press and hold the image above to save it.');
-      return;
-    }
-    showToast('Press and hold the image, then tap “Save Image”');
+  const src = receiptObjectUrl || receiptDataUrl;
+  const longPress = () => {
+    showToast('Press and hold the image, then tap “Save image”');
+    if (!openImageInNewTab(src)) setTimeout(() => { window.location.href = src; }, 350);
   };
 
+  // Messenger / Facebook / Instagram in-app browsers ignore <a download>.
+  // Give them a real file via the share sheet, or fall back to long-press.
+  if (isInAppBrowser()) {
+    if (!canShareFile(file)) { longPress(); return; }
+    btn.disabled = true;
+    btn.textContent = 'Opening share sheet…';
+    try {
+      await navigator.share({ files: [file], title: 'Petron Collectibles receipt', text: 'Save this order receipt' });
+      showToast('Choose “Save image” in the share sheet');
+    } catch (err) {
+      if (err && err.name !== 'AbortError') longPress();
+    } finally {
+      btn.disabled = false;
+      btn.textContent = label;
+    }
+    return;
+  }
+
   if (isIOSDevice() && canShareFile(file)) {
+    btn.disabled = true;
+    btn.textContent = 'Opening share sheet…';
     try {
       await navigator.share({ files: [file], title: 'Petron Collectibles receipt' });
       showToast('Choose “Save Image” in the share sheet to keep it in Photos');
     } catch (err) {
-      if (err && err.name !== 'AbortError') fallback();
+      if (err && err.name !== 'AbortError') longPress();
+    } finally {
+      btn.disabled = false;
+      btn.textContent = label;
     }
     return;
   }
 
   try {
-    triggerDownload(receiptObjectUrl || receiptDataUrl, receiptFilename);
-    showToast(isAndroidDevice()
-      ? 'Receipt downloaded — check Gallery or Downloads'
-      : 'Receipt image saved');
+    triggerDownload(src, receiptFilename);
+    showToast('Receipt image downloaded');
   } catch (err) {
     console.error(err);
-    fallback();
+    longPress();
   }
 });
 
