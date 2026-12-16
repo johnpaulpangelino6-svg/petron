@@ -7,7 +7,7 @@
   <title>Petron Collectibles | Limited Cars Only</title>
   <link rel="icon" type="image/png" href="assets/logos/petron-icon.png?v=20261216a">
   <link rel="apple-touch-icon" href="assets/logos/petron-icon.png?v=20261216a">
-  <link rel="stylesheet" href="styles.css?v=20261216a">
+  <link rel="stylesheet" href="styles.css?v=20261217b">
 </head>
 <body>
   <header class="topbar">
@@ -178,6 +178,7 @@
       <button class="icon-btn modal-close" type="button" data-close="detailModal" aria-label="Close">×</button>
       <div class="detail-image" id="detailImageWrap"><img id="detailImage" src="" alt=""></div>
       <div class="detail-body">
+        <button class="modal-back" type="button" data-back="detail">← Back</button>
         <p class="eyebrow" id="detailBrand"></p>
         <h2 id="detailTitle"></h2>
         <p class="detail-meta" id="detailMeta"></p>
@@ -194,6 +195,7 @@
   <div class="modal" id="modelModal" hidden>
     <div class="modal-card model-card" role="dialog" aria-modal="true" aria-labelledby="modelTitle">
       <div class="model-head">
+        <button class="modal-back" type="button" data-back="model">← Back</button>
         <div>
           <p class="eyebrow">Rotatable 3D preview</p>
           <h2 id="modelTitle">3D model</h2>
@@ -217,6 +219,7 @@
     <div class="modal-card success-card" role="dialog" aria-modal="true" aria-labelledby="successTitle">
       <button class="icon-btn modal-close" type="button" id="closeSuccess" aria-label="Close">×</button>
       <div class="success-head">
+        <button class="modal-back" type="button" data-back="success">← Back</button>
         <div class="success-icon">✓</div>
         <div>
           <h2 id="successTitle">Order slip ready</h2>
@@ -238,6 +241,7 @@
     <div class="modal-card image-card" role="dialog" aria-modal="true" aria-labelledby="imageTitle">
       <button class="icon-btn modal-close" type="button" data-close="imageModal" aria-label="Close receipt image">×</button>
       <div class="image-head">
+        <button class="modal-back" type="button" data-back="image">← Back</button>
         <p class="eyebrow">Receipt image</p>
         <h2 id="imageTitle">Receipt ready to save</h2>
         <p id="imageHint">Press and hold the image to save it to your photos.</p>
@@ -258,6 +262,6 @@
 
   <script src="assets/receipt-thumbs.js?v=20261216a"></script>
   <script src="https://static.sketchfab.com/api/sketchfab-viewer-1.12.1.js"></script>
-  <script src="app.js?v=20261217a"></script>
+  <script src="app.js?v=20261217b"></script>
 </body>
 </html>

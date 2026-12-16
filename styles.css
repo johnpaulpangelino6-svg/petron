@@ -399,6 +399,13 @@ footer a { color: var(--accent-dark); text-decoration: underline; }
   font-size: 22px; line-height: 1; color: var(--ink-soft);
 }
 .icon-btn:hover { border-color: var(--blue); color: var(--blue); }
+.modal-back {
+  align-self: flex-start; display: inline-flex; align-items: center; gap: 6px;
+  border: 1px solid var(--line); border-radius: 10px; background: #fff;
+  color: var(--ink); padding: 8px 12px; font-size: 12px; font-weight: 800;
+  white-space: nowrap;
+}
+.modal-back:hover { border-color: var(--blue); color: var(--blue); background: #f7faff; }
 .cart-items { flex: 0 0 auto; padding: 10px 22px; }
 .cart-empty { text-align: center; padding: 54px 10px; color: var(--ink-soft); }
 .cart-empty strong { display: block; color: var(--ink); font-size: 17px; margin-bottom: 6px; }

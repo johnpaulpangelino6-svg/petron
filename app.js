@@ -408,6 +408,50 @@ let cart = {};
 let currentOrder = null;
 let detailCurrentId = null;
 
+/* Keep the phone's hardware Back button inside the order flow instead of
+   closing the page. Each overlay is one step: image → slip → cart → page. */
+function pushViewState() {
+  try { history.pushState({ petronView: true }, ''); } catch (e) {}
+}
+function topView() {
+  if (!$('#imageModal').hidden) return 'image';
+  if (!$('#successModal').hidden) return 'success';
+  if (!$('#modelModal').hidden) return 'model';
+  if (!$('#detailModal').hidden) return 'detail';
+  if ($('#cartDrawer').classList.contains('open')) return 'cart';
+  return null;
+}
+function goBackOne() {
+  const view = topView();
+  if (!view) return false;
+  if (view === 'image') {
+    closeModal('imageModal');
+  } else if (view === 'success') {
+    $('#successModal').hidden = true;
+    openCart({ skipState: true });
+  } else if (view === 'model') {
+    closeModal('modelModal');
+    if (modelReturnToDetail && detailCurrentId) {
+      $('#detailModal').hidden = false;
+      $('#overlay').hidden = false;
+    }
+  } else if (view === 'detail') {
+    closeModal('detailModal');
+  } else if (view === 'cart') {
+    closeCart();
+  }
+  return topView() !== null;
+}
+function navigateBack() {
+  if (goBackOne()) pushViewState();
+}
+function initViewHistory() {
+  try { history.replaceState({ petronView: true }, ''); } catch (e) {}
+  window.addEventListener('popstate', () => {
+    if (goBackOne()) pushViewState();
+  });
+}
+
 let cartChanged = false;
 try {
   const saved = JSON.parse(localStorage.getItem('capri-diecast-cart') || '{}') || {};
@@ -571,10 +615,12 @@ function showToast(message) {
   showToast.timer = setTimeout(() => toast.classList.remove('show'), 2200);
 }
 
-function openCart() {
+function openCart(options) {
+  const skipState = !!(options && options.skipState);
   $('#cartDrawer').classList.add('open');
   $('#cartDrawer').setAttribute('aria-hidden', 'false');
   $('#overlay').hidden = false;
+  if (!skipState) pushViewState();
 }
 
 function closeCart() {
@@ -601,11 +647,13 @@ function openDetail(id) {
   $('#detailAdd').textContent = oos ? 'Out of stock' : (inCart ? `Add another · ${inCart} in cart` : 'Add to order');
   $('#detailModal').hidden = false;
   $('#overlay').hidden = false;
+  pushViewState();
 }
 
 let activeModelClient = null;
 let activeModelApi = null;
 let modelLoadTimer = null;
+let modelReturnToDetail = false;
 
 function loadModelFallback(uid) {
   const frame = $('#modelFrame');
@@ -618,6 +666,7 @@ function openModel(id) {
   const key = modelKeyForCar(car || {});
   const model = MODELS[key] || MODELS.aventador_s;
   if (!car) return;
+  modelReturnToDetail = !$('#detailModal').hidden;
 
   $('#modelTitle').textContent = `${car.name} · ${sizeOf(car)}`;
   $('#modelFrame').title = `Rotatable 3D model: ${model.title}`;
@@ -680,6 +729,7 @@ function openModel(id) {
   $('#detailModal').hidden = true;
   $('#modelModal').hidden = false;
   $('#overlay').hidden = false;
+  pushViewState();
 }
 
 function closeModal(id) {
@@ -960,6 +1010,7 @@ function openReceiptImage(dataUrl, filename) {
     $('#imageHint').textContent = 'Tap “Save to Photos / Gallery”. If nothing downloads, press and hold the image and choose “Save Image”.';
   }
   $('#imageModal').hidden = false;
+  pushViewState();
 }
 
 async function downloadReceipt() {
@@ -1123,7 +1174,11 @@ $('#overlay').addEventListener('click', () => {
   $$('.modal').forEach(m => { m.hidden = true; });
 });
 
-$$('[data-close]').forEach(btn => btn.addEventListener('click', () => closeModal(btn.dataset.close)));
+$$('[data-close]').forEach(btn => btn.addEventListener('click', () => {
+  if (['detailModal', 'modelModal', 'imageModal'].includes(btn.dataset.close)) navigateBack();
+  else closeModal(btn.dataset.close);
+}));
+$$('[data-back]').forEach(btn => btn.addEventListener('click', navigateBack));
 
 $('#cartItems').addEventListener('click', e => {
   const qty = e.target.closest('[data-qty]');
@@ -1176,11 +1231,12 @@ $('#orderForm').addEventListener('submit', e => {
   closeCart();
   $('#successText').textContent = `${lines.reduce((s, l) => s + l.qty, 0)} car(s) prepared for ${name}. Total payment: ${money(currentOrder.total)}. Send this slip or photos of the cars you want to ${SELLER_FB_LABEL}.`;
   $('#successModal').hidden = false;
+  pushViewState();
 });
 
 $('#printBtn').addEventListener('click', () => window.print());
 $('#downloadBtn').addEventListener('click', downloadReceipt);
-$('#closeSuccess').addEventListener('click', () => closeModal('successModal'));
+$('#closeSuccess').addEventListener('click', navigateBack);
 
 $('#fbContactBtn').addEventListener('click', () => {
   if (!currentOrder) return;
@@ -1243,6 +1299,7 @@ async function initVisitorCounter() {
 }
 
 /* Init */
+initViewHistory();
 $('#heroCarCount').textContent = CARS.length;
 $('#statCarCount').textContent = CARS.length;
 renderChips();
