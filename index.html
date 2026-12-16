@@ -5,8 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Petron Collectibles — limited cars only. Browse the boxed diecast lineup, build your order with live pricing, and print an order slip with pictures and total payment. Pickup or delivery around Capri, Novaliches, Quezon City.">
   <title>Petron Collectibles | Limited Cars Only</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23090c13'/%3E%3Cpath d='M42 18a15 15 0 1 0 0 28' stroke='%23e8c66a' stroke-width='9' fill='none'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="styles.css?v=20261217i">
+  <link rel="icon" type="image/png" href="assets/logos/petron-icon.png?v=20261216a">
+  <link rel="apple-touch-icon" href="assets/logos/petron-icon.png?v=20261216a">
+  <link rel="stylesheet" href="styles.css?v=20261216a">
 </head>
 <body>
   <header class="topbar">
@@ -52,7 +53,7 @@
     <section class="stats" aria-label="Collection highlights">
       <div><strong id="statCarCount">—</strong><span>Limited cars only</span></div>
       <div><strong>7</strong><span>Car families</span></div>
-      <div><strong>₱350 / ₱600</strong><span>1:32 / 1:24 price</span></div>
+      <div><strong>₱300 / ₱600</strong><span>1:32 / 1:24 price</span></div>
       <div><strong>Pickup or deliver</strong><span>Your choice</span></div>
       <div class="stat-visitors"><strong id="visitorCount">—</strong><span>Website visitors</span></div>
     </section>
@@ -78,7 +79,7 @@
           <select id="sizeSelect" aria-label="Filter cars by size">
             <option value="All">All sizes</option>
             <option value="1:24">1:24 · ₱600</option>
-            <option value="1:32">1:32 · from ₱350</option>
+            <option value="1:32">1:32 · ₱300</option>
           </select>
         </label>
         <label class="sort-box">
@@ -106,7 +107,7 @@
         <p>No account, no checkout maze. Build the list, add your details, and hand the printed slip to the seller. Limited cars only.</p>
       </div>
       <ol class="steps">
-        <li><span>01</span><div><strong>Choose your size and cars</strong><p>Filter by 1:24 (₱600) or 1:32 (₱350), then add the cars you want. Quantities can be changed any time.</p></div></li>
+        <li><span>01</span><div><strong>Choose your size and cars</strong><p>Filter by 1:24 limited edition (₱600) or 1:32 (₱300), then add the cars you want. Quantities can be changed any time.</p></div></li>
         <li><span>02</span><div><strong>Choose pickup or delivery</strong><p>Enter your name and address. Delivery defaults to Capri, Novaliches, Quezon City.</p></div></li>
         <li><span>03</span><div><strong>Print the order slip</strong><p>Every car appears with its photo, name, price and quantity, plus the total payment.</p></div></li>
       </ol>
@@ -168,7 +169,7 @@
       <div class="cart-total"><span>Total cars</span><strong id="cartTotal">0</strong></div>
       <div class="cart-payment"><span>Total payment</span><strong id="cartPayment">₱0</strong></div>
       <button class="btn btn-primary full" type="submit" form="orderForm" id="submitOrder">Create printable order slip</button>
-      <p class="cart-footnote">Prices shown per car · 1:24 ₱600 · 1:32 from ₱350 · 918 Spyder ₱500. Print only — nothing is charged here.</p>
+      <p class="cart-footnote">Prices shown per car · 1:24 limited edition ₱600 · 1:32 ₱300 · 918 Spyder limited edition ₱500. Print only — nothing is charged here.</p>
     </div>
   </aside>
 
@@ -201,7 +202,7 @@
       </div>
       <div class="model-frame">
         <div class="model-loading" id="modelLoading">Loading 3D model…</div>
-        <iframe id="modelFrame" title="Rotatable 3D car model" src="" allow="autoplay; fullscreen; xr-spatial-tracking; accelerometer; gyroscope; magnetometer" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+        <iframe id="modelFrame" title="Rotatable 3D car model" src="about:blank" allow="autoplay; fullscreen; xr-spatial-tracking; accelerometer; gyroscope; magnetometer" referrerpolicy="strict-origin-when-cross-origin"></iframe>
         <div class="model-ui-shield" aria-hidden="true"></div>
       </div>
       <div class="model-foot">
@@ -255,7 +256,8 @@
 
   <div id="print-area" aria-hidden="true"></div>
 
-  <script src="assets/receipt-thumbs.js?v=20261217i"></script>
-  <script src="app.js?v=20261217i"></script>
+  <script src="assets/receipt-thumbs.js?v=20261216a"></script>
+  <script src="https://static.sketchfab.com/api/sketchfab-viewer-1.12.1.js"></script>
+  <script src="app.js?v=20261216a"></script>
 </body>
 </html>

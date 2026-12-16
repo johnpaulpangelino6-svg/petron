@@ -92,16 +92,18 @@ CARS.length = 0;
 CARS.push(...uniqueCars);
 
 /* Pricing by display scale. The two Petron promo castings have no stated scale,
-   so they are charged at the 1:32 rate and labelled as such. */
-const PRICES = { '1:24': 600, '1:32': 350, Promo: 350 };
+   so they are charged at the 1:32 rate and labelled as such. The 918 Spyder keeps
+   its own price override below. */
+const PRICES = { '1:24': 600, '1:32': 300, Promo: 300 };
 /* Cars that are no longer available. Add an id here to mark it out of stock. */
 const OUT_OF_STOCK = new Set(['09']);
 function isOutOfStock(car) { return OUT_OF_STOCK.has(car.id); }
 const SELLER_FB = 'https://www.facebook.com/pangelinopaul';
 const SELLER_FB_LABEL = 'facebook.com/pangelinopaul';
-function priceOfSize(size) { return PRICES[size] ?? 350; }
+function priceOfSize(size) { return PRICES[size] ?? 300; }
 function sizeOf(car) { return car.scale === '1:24' ? '1:24' : '1:32'; }
-const PRICE_OVERRIDES = { '07': 500 };
+function isLimitedEdition(car) { return sizeOf(car) === '1:24' || /918\s*spyder/i.test(car.name); }
+const PRICE_OVERRIDES = { '07': 500 }; // 918 Spyder — deliberately unchanged
 function priceOf(car) { return PRICE_OVERRIDES[car.id] ?? priceOfSize(sizeOf(car)); }
 function money(value) { return '₱' + Number(value).toLocaleString('en-PH'); }
 
@@ -155,6 +157,13 @@ const MODELS = {
     authorUrl: 'https://sketchfab.com/s0h1o9b',
     note: 'Exact model match: LP700-4 Roadster.'
   },
+  aventador: {
+    uid: '5a31e94aed434f71a756c2780d684367',
+    title: 'Lamborghini Aventador LP700-4',
+    author: 'Gonzalo Blanco Vázquez',
+    authorUrl: 'https://sketchfab.com/gonzalit',
+    note: 'Exact model match: Aventador LP700-4 coupé.'
+  },
   aventador_s: {
     uid: 'c2ca558099b040ff970012300e100b75',
     title: '2017 Lamborghini Aventador S LP 740-4',
@@ -190,6 +199,13 @@ const MODELS = {
     authorUrl: 'https://sketchfab.com/dsm350',
     note: 'Exact concept-car match: CSL Hommage R.'
   },
+  huayra_bc: {
+    uid: '013a102992cb4dda9035e018b7a6addb',
+    title: '2016 Pagani Huayra BC',
+    author: 'Ddiaz Design',
+    authorUrl: 'https://sketchfab.com/ddiaz-design',
+    note: 'Exact model match: Huayra BC.'
+  },
   huayra: {
     uid: 'c2d61a9f53a54a229547bb76e4b71e25',
     title: 'Pagani Huayra [Free]',
@@ -205,11 +221,11 @@ const MODELS = {
     note: 'Exact model match: Pagani Zonda R.'
   },
   ford_gt: {
-    uid: 'ee5db1918a2b4c8cbe0388b67dee4b17',
-    title: 'Ford GT 2006',
-    author: 'Pooya_dh',
-    authorUrl: 'https://sketchfab.com/Pooya_dh',
-    note: 'Closest match to the retro Ford GT shown on the box.'
+    uid: '7eb9c5aca1e84d428898bf88fa9ab8b7',
+    title: '2017 Ford GT',
+    author: 'Ddiaz Design',
+    authorUrl: 'https://sketchfab.com/ddiaz-design',
+    note: 'Exact model match: the modern Ford GT shown in the photo.'
   },
   petron_coupe: {
     uid: 'c0d8abc2848c4ee09b35cead87690e75',
@@ -233,18 +249,18 @@ const MODELS = {
     note: 'Exact model match: Porsche 918 Spyder.'
   },
   porsche_carrera: {
-    uid: '9fb9a088d0704a06ba69a8a6de100f10',
-    title: 'Porsche 918 Spyder 2015',
-    author: 'vecarz',
-    authorUrl: 'https://sketchfab.com/heynic',
-    note: 'Closest available Porsche reference — no exact Carrera GT model was found on Sketchfab.'
+    uid: 'a43be10ac0174dc0a35984c2d41d4058',
+    title: '2004 Porsche Carrera GT',
+    author: 'Ddiaz Design',
+    authorUrl: 'https://sketchfab.com/ddiaz-design',
+    note: 'Exact model match: Porsche Carrera GT.'
   },
   zonda_revolucion: {
-    uid: '6cf8c75a54794fdf895c2d005cbde426',
-    title: 'Pagani Zonda R',
-    author: 'Govind B Raj',
-    authorUrl: 'https://sketchfab.com/Govind_B_Raj',
-    note: 'Closest Zonda family reference to the Zonda Revolucion casting.'
+    uid: '1ca0266a0a8748a5a6e0cf5170988f15',
+    title: '2013 Pagani Zonda Revolucion',
+    author: 'Ddiaz Design',
+    authorUrl: 'https://sketchfab.com/ddiaz-design',
+    note: 'Exact model match: Zonda Revolucion.'
   }
 };
 
@@ -273,6 +289,116 @@ Object.assign(CAR_MODEL_KEYS, {
   '28': 'zonda_revolucion', '29': 'zonda_revolucion',
   '30': 'porsche_carrera', '31': 'ford_gt'
 });
+
+/* Match each 3D reference to the car actually shown in the gallery picture.
+   The image filename is the source of truth because a few catalogue titles were
+   corrected after the photos were captured. */
+const PAINT_COLORS = [
+  [/aventador-roadster-orange/i, '#ff6b12'],
+  [/audi-r8-lms-white/i, '#f5f5f2'],
+  [/audi-r8-lms-black/i, '#0d0e11'],
+  [/bmw-m4-yellow/i, '#ffc400'],
+  [/bmw-m6-gt3-blue/i, '#1e55b5'],
+  [/bmw-csl-hommage-r-white/i, '#f2f2ed'],
+  [/porsche-918-spyder-silver/i, '#c7cbd0'],
+  [/petron-vintage|petron[-_]?vintage/i, '#b8bdc4'],
+  [/aventador-s-orange/i, '#ff6a10'],
+  [/aventador-purple/i, '#6d2f92'],
+  [/zonda[-_]?revolucion-black/i, '#0a0b0d'],
+  [/zonda[-_]?revolucion-purple/i, '#6d2f92'],
+  [/zonda[-_]?revolucion-red/i, '#c41220'],
+  [/zonda-r-purple/i, '#6d2f92'],
+  [/huayra-bc-white/i, '#efefea'],
+  [/huayra-yellow/i, '#f4c10a'],
+  [/huayra-red/i, '#c41220'],
+  [/porsche-carrera-gt-red/i, '#c41220'],
+  [/aventador-s-black/i, '#0b0c0e'],
+  [/aventador-s-gray/i, '#4b4f55'],
+  [/ford-gt-red/i, '#9e0d1a']
+];
+const NAMED_PAINTS = {
+  Orange: '#ff6b12', White: '#f4f4f0', Black: '#0b0c0e', Blue: '#1e55b5',
+  Yellow: '#ffc400', Purple: '#6d2f92', Silver: '#c7cbd0', 'Silver / Black': '#c7cbd0',
+  Gray: '#4b4f55', 'Dark Gray': '#42464b', Red: '#c41220'
+};
+
+function paintHexForCar(car) {
+  const src = String(car.image || '');
+  for (const [pattern, hex] of PAINT_COLORS) if (pattern.test(src)) return hex;
+  return NAMED_PAINTS[car.color] || '#c7cbd0';
+}
+function modelKeyForCar(car) {
+  if (!car) return 'aventador_s';
+  const image = String(car.image || '');
+  const label = `${car.brand || ''} ${car.name || ''}`;
+  // The gallery image wins over the catalogue title — several titles were
+  // corrected after the photos were captured.
+  if (/918[-_]?spyder/i.test(image)) return 'porsche_918';
+  if (/carrera[-_]?gt/i.test(image)) return 'porsche_carrera';
+  if (/aventador[-_]?roadster/i.test(image)) return 'aventador_roadster';
+  if (/aventador[-_]?s\b/i.test(image)) return 'aventador_s';
+  if (/aventador/i.test(image)) return 'aventador';
+  if (/zonda[-_]?revolucion/i.test(image)) return 'zonda_revolucion';
+  if (/zonda[-_]?r\b/i.test(image)) return 'zonda_r';
+  if (/huayra[-_]?bc/i.test(image)) return 'huayra_bc';
+  if (/huayra/i.test(image)) return 'huayra';
+  if (/audi[-_]?r8[-_]?lms/i.test(image)) return 'audi_r8_lms';
+  if (/bmw[-_]?m4/i.test(image)) return 'bmw_m4';
+  if (/bmw[-_]?m6[-_]?gt3/i.test(image)) return 'bmw_m6';
+  if (/bmw[-_]?csl/i.test(image)) return 'bmw_csl';
+  if (/ford[-_]?gt/i.test(image)) return 'ford_gt';
+  if (/petron[-_]?vintage/i.test(image)) return 'petron_roadster';
+
+  if (/918\s*spyder/i.test(label)) return 'porsche_918';
+  if (/carrera\s*gt/i.test(label)) return 'porsche_carrera';
+  if (/aventador.*roadster/i.test(label)) return 'aventador_roadster';
+  if (/aventador\s*s\b/i.test(label)) return 'aventador_s';
+  if (/aventador/i.test(label)) return 'aventador';
+  if (/zonda\s*revolucion/i.test(label)) return 'zonda_revolucion';
+  if (/zonda\s*r\b/i.test(label)) return 'zonda_r';
+  if (/huayra\s*bc/i.test(label)) return 'huayra_bc';
+  if (/huayra/i.test(label)) return 'huayra';
+  if (/r8\s*lms/i.test(label)) return 'audi_r8_lms';
+  if (/m4\b/i.test(label)) return 'bmw_m4';
+  if (/m6\s*gt3/i.test(label)) return 'bmw_m6';
+  if (/csl/i.test(label)) return 'bmw_csl';
+  if (/ford\s*gt/i.test(label)) return 'ford_gt';
+  if (/vintage/i.test(label)) return 'petron_roadster';
+  return CAR_MODEL_KEYS[car.id] || 'aventador_s';
+}
+function hexToRgb01(hex) {
+  const clean = hex.replace('#', '');
+  return [0, 2, 4].map(i => parseInt(clean.slice(i, i + 2), 16) / 255);
+}
+function applyCarPaint(api, car) {
+  const rgb = hexToRgb01(paintHexForCar(car));
+  const colorChannels = ['AlbedoPBR', 'DiffusePBR', 'DiffuseColor'];
+  api.getMaterialList((err, materials) => {
+    if (err || !Array.isArray(materials)) return;
+    const scored = materials.map(m => {
+      const name = String(m.name || '').toLowerCase();
+      let score = 0;
+      if (/body|paint|shell|exterior|carbody|carpaint|chassis/i.test(name)) score += 100;
+      if (/glass|wind|window|tyre|tire|rubber|wheel|rim|interior|seat|steer|chrome|metal|logo|decal|light|lamp|mirror|grill|carbon|brake|caliper|plate|text/i.test(name)) score -= 90;
+      const hasColor = colorChannels.some(key => {
+        const ch = m.channels && m.channels[key];
+        return ch && ch.enable !== false && Array.isArray(ch.color) && ch.color.length >= 3;
+      });
+      return { m, score: hasColor ? score + 10 : -1000 };
+    }).filter(item => item.score > -100).sort((a, b) => b.score - a.score);
+    const namedBody = scored.filter(item => /body|paint|shell|exterior|carbody|carpaint/i.test(String(item.m.name || '').toLowerCase()));
+    const targets = (namedBody.length ? namedBody : scored).slice(0, namedBody.length ? 3 : 2);
+    targets.forEach(({ m }) => {
+      colorChannels.forEach(key => {
+        const channel = m.channels && m.channels[key];
+        if (!channel) return;
+        channel.enable = true;
+        channel.color = rgb.slice();
+      });
+      api.setMaterial(m, () => {});
+    });
+  });
+}
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => Array.from(document.querySelectorAll(sel));
@@ -368,6 +494,7 @@ function renderCars() {
       <div class="car-body">
         <h3 class="car-title">${escapeHtml(c.name)}</h3>
         <div class="car-meta">
+          ${isLimitedEdition(c) ? '<span class="tag tag-limited">Limited edition</span>' : ''}
           <span class="tag">${escapeHtml(c.color)}</span>
           <span class="tag">${escapeHtml(sizeOf(c))}</span>
           <span class="tag tag-price">${money(priceOf(c))}</span>
@@ -402,7 +529,7 @@ function renderCart() {
       <img src="${car.image}" alt="${escapeHtml(car.name)}">
       <div>
         <h4>${escapeHtml(car.name)}</h4>
-        <p>${escapeHtml(car.color)} · ${escapeHtml(sizeOf(car))} · ${money(priceOf(car))} each</p>
+        <p>${isLimitedEdition(car) ? '<strong class="cart-limited">Limited edition</strong> · ' : ''}${escapeHtml(car.color)} · ${escapeHtml(sizeOf(car))} · ${money(priceOf(car))} each</p>
         <div class="qty-row">
           <button class="qty-btn" type="button" data-qty="${car.id}" data-delta="-1" aria-label="Decrease quantity">−</button>
           <span class="qty-num">${qty}</span>
@@ -467,7 +594,7 @@ function openDetail(id) {
   $('#detailTitle').textContent = car.name;
   const inCart = cart[id] || 0;
   const oos = isOutOfStock(car);
-  $('#detailMeta').textContent = `${car.color} · ${sizeOf(car)} · ${oos ? 'Out of stock' : 'Boxed'}`;
+  $('#detailMeta').textContent = `${isLimitedEdition(car) ? 'Limited edition · ' : ''}${car.color} · ${sizeOf(car)} · ${oos ? 'Out of stock' : 'Boxed'}`;
   $('#detailPrice').textContent = `${money(priceOf(car))} each`;
   $('#detailDesc').textContent = car.desc;
   $('#detailAdd').disabled = oos;
@@ -476,21 +603,80 @@ function openDetail(id) {
   $('#overlay').hidden = false;
 }
 
+let activeModelClient = null;
+let activeModelApi = null;
+let modelLoadTimer = null;
+
+function loadModelFallback(uid) {
+  const frame = $('#modelFrame');
+  frame.onload = () => { clearTimeout(modelLoadTimer); $('#modelLoading').hidden = true; };
+  frame.src = `https://sketchfab.com/models/${uid}/embed?autospin=1&autostart=1&ui_controls=0&ui_infos=0&ui_inspector=0&ui_watermark=0&ui_watermark_link=0&ui_stop=0&ui_hint=0&ui_ar=0&transparent=1&t=${Date.now()}`;
+}
+
 function openModel(id) {
   const car = CARS.find(c => c.id === id);
-  const key = CAR_MODEL_KEYS[id];
-  const model = MODELS[key];
-  if (!car || !model) return;
+  const key = modelKeyForCar(car || {});
+  const model = MODELS[key] || MODELS.aventador_s;
+  if (!car) return;
 
-  const embed = `https://sketchfab.com/models/${model.uid}/embed?autospin=1&autostart=1&ui_controls=0&ui_infos=0&ui_inspector=0&ui_watermark=0&ui_watermark_link=0&ui_stop=0&ui_hint=0&ui_ar=0&transparent=1&t=${Date.now()}`;
-  $('#modelTitle').textContent = `${car.name} — 3D preview`;
-  $('#modelFrame').src = embed;
+  $('#modelTitle').textContent = `${car.name} · ${sizeOf(car)}`;
   $('#modelFrame').title = `Rotatable 3D model: ${model.title}`;
   $('#modelOpen').href = `https://sketchfab.com/3d-models/${model.uid}`;
   $('#modelCredit').innerHTML = `3D reference: <strong>${escapeHtml(model.title)}</strong> by <a href="${escapeHtml(model.authorUrl)}" target="_blank" rel="noopener">${escapeHtml(model.author)}</a> on Sketchfab.`;
-  $('#modelNote').textContent = `${model.note} Paint finish on the 3D reference may differ from the box photo.`;
+  $('#modelNote').textContent = `${model.note} Body paint is matched to the gallery photo (${car.color.toLowerCase()}).`;
   $('#modelLoading').hidden = false;
-  $('#modelFrame').onload = () => { $('#modelLoading').hidden = true; };
+  clearTimeout(modelLoadTimer);
+  modelLoadTimer = setTimeout(() => { $('#modelLoading').hidden = true; }, 6000);
+  activeModelClient = null;
+  activeModelApi = null;
+
+  if (typeof window.Sketchfab === 'function') {
+    try {
+      $('#modelFrame').src = 'about:blank';
+      const client = new window.Sketchfab($('#modelFrame'));
+      activeModelClient = client;
+      client.init(model.uid, {
+        autospin: 0.7,
+        autostart: 1,
+        camera: 0,
+        transparent: 1,
+        dnt: 1,
+        scrollwheel: 0,
+        ui_controls: 0,
+        ui_infos: 0,
+        ui_inspector: 0,
+        ui_watermark: 0,
+        ui_watermark_link: 0,
+        ui_stop: 0,
+        ui_hint: 0,
+        ui_ar: 0,
+        ui_help: 0,
+        ui_settings: 0,
+        ui_fullscreen: 0,
+        ui_theme: 'dark',
+        ui_color: 'e3001f',
+        success(api) {
+          activeModelApi = api;
+          api.start();
+          const paint = () => { if (activeModelApi === api) applyCarPaint(api, car); };
+          api.addEventListener('viewerready', () => {
+            if (activeModelApi !== api) return;
+            clearTimeout(modelLoadTimer);
+            $('#modelLoading').hidden = true;
+            paint();
+          });
+          setTimeout(paint, 7000); // retry if the viewer event is delayed on mobile
+        },
+        error() { loadModelFallback(model.uid); }
+      });
+    } catch (err) {
+      console.error(err);
+      loadModelFallback(model.uid);
+    }
+  } else {
+    loadModelFallback(model.uid);
+  }
+
   $('#detailModal').hidden = true;
   $('#modelModal').hidden = false;
   $('#overlay').hidden = false;
@@ -498,7 +684,12 @@ function openModel(id) {
 
 function closeModal(id) {
   $('#' + id).hidden = true;
-  if (id === 'modelModal') $('#modelFrame').src = '';
+  if (id === 'modelModal') {
+    clearTimeout(modelLoadTimer);
+    $('#modelFrame').src = '';
+    activeModelApi = null;
+    activeModelClient = null;
+  }
   if (id === 'imageModal') $('#receiptImage').src = '';
   if (!$('#cartDrawer').classList.contains('open')) $('#overlay').hidden = true;
 }
@@ -520,7 +711,7 @@ function buildPrintArea(order) {
       <td><img src="${car.image}" alt="${escapeHtml(car.name)}"></td>
       <td>
         <h3>${escapeHtml(car.name)}</h3>
-        <p>${escapeHtml(car.brand)} · ${escapeHtml(car.color)} · ${escapeHtml(size)} · ${money(priceOf(car))} each</p>
+        <p>${isLimitedEdition(car) ? '<strong class="slip-limited">Limited edition</strong> · ' : ''}${escapeHtml(car.brand)} · ${escapeHtml(car.color)} · ${escapeHtml(size)} · ${money(priceOf(car))} each</p>
         <p>${escapeHtml(car.desc)}</p>
       </td>
       <td class="qty">${qty}</td>
@@ -546,7 +737,7 @@ function buildPrintArea(order) {
       <tbody>${rows}</tbody>
     </table>
     <div class="slip-foot">
-      <div><strong>Total cars: ${order.lines.reduce((s, l) => s + l.qty, 0)}</strong><span class="slip-rate">Prices per car · 1:24 ₱600 · 1:32 from ₱350 · 918 Spyder ₱500</span></div>
+      <div><strong>Total cars: ${order.lines.reduce((s, l) => s + l.qty, 0)}</strong><span class="slip-rate">Prices per car · 1:24 limited edition ₱600 · 1:32 ₱300 · 918 Spyder limited edition ₱500</span></div>
       <div class="slip-grand"><span>Total payment</span><strong>${money(order.total)}</strong></div>
     </div>
     <div class="slip-social">
@@ -567,6 +758,8 @@ const RECEIPT_IMG = window.RECEIPT_IMAGES || {};
 function receiptSrc(src) { return RECEIPT_IMG[src] || src; }
 let receiptDataUrl = '';
 let receiptFilename = 'receipt.png';
+let receiptBlob = null;
+let receiptObjectUrl = '';
 
 function loadImage(src) {
   return new Promise((resolve, reject) => {
@@ -644,7 +837,7 @@ async function renderReceiptCanvas(order) {
     ctx.strokeStyle = '#ddd'; ctx.lineWidth = 1; ctx.strokeRect(48, y + 8, 100, 72);
     ctx.fillStyle = '#111'; ctx.font = font(15, '800'); ctx.fillText(line.car.name, 160, y + 26);
     ctx.fillStyle = '#555'; ctx.font = font(12); ctx.fillText(`${line.car.brand} · ${line.car.color}`, 160, y + 45);
-    ctx.fillStyle = '#777'; ctx.font = font(11); ctx.fillText(`${money(priceOf(line.car))} each`, 160, y + 62);
+    ctx.fillStyle = isLimitedEdition(line.car) ? '#e3001f' : '#777'; ctx.font = font(11, isLimitedEdition(line.car) ? '800' : ''); ctx.fillText(`${money(priceOf(line.car))} each${isLimitedEdition(line.car) ? ' · LIMITED EDITION' : ''}`, 160, y + 62);
     ctx.fillStyle = '#111'; ctx.font = font(13, '700');
     ctx.fillText(line.size, 500, y + 34);
     ctx.fillText(String(line.qty), 620, y + 34);
@@ -726,29 +919,35 @@ function downloadBlob(blob, filename) {
   triggerDownload(url, filename);
   setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
-function openImageInNewTab(dataUrl) {
+function openImageInNewTab(src) {
   const w = window.open('', '_blank');
   if (!w) return false;
   try {
-    w.document.write('<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><title>Petron Collectibles receipt</title><style>html,body{margin:0;background:#111;min-height:100%;display:flex;align-items:flex-start;justify-content:center}img{display:block;width:100%;height:auto;max-width:900px;background:#fff}</style></head><body><img src="' + dataUrl + '" alt="Petron Collectibles order receipt"></body></html>');
+    w.document.write('<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><title>Petron Collectibles receipt</title><style>html,body{margin:0;background:#111;min-height:100%;display:flex;align-items:flex-start;justify-content:center}img{display:block;width:100%;height:auto;max-width:900px;background:#fff}</style></head><body><img src="' + src + '" alt="Petron Collectibles order receipt"></body></html>');
     w.document.close();
     return true;
   } catch (err) {
-    try { w.location.href = dataUrl; return true; } catch (e) { return false; }
+    try { w.location.href = src; return true; } catch (e) { return false; }
   }
 }
 
-function openReceiptImage(dataUrl, filename) {
+function prepareReceiptAssets(dataUrl, filename) {
   receiptDataUrl = dataUrl;
   receiptFilename = filename;
-  $('#receiptImage').src = dataUrl;
-  const blob = dataUrlToBlob(dataUrl);
-  const file = makeShareFile(blob, filename);
+  if (receiptObjectUrl) URL.revokeObjectURL(receiptObjectUrl);
+  receiptBlob = dataUrlToBlob(dataUrl);
+  receiptObjectUrl = URL.createObjectURL(receiptBlob);
+}
+
+function openReceiptImage(dataUrl, filename) {
+  if (dataUrl !== receiptDataUrl || filename !== receiptFilename) prepareReceiptAssets(dataUrl, filename);
+  $('#receiptImage').src = receiptObjectUrl;
+  const file = makeShareFile(receiptBlob, filename);
   const canShare = canShareFile(file);
   $('#shareReceiptBtn').hidden = !canShare;
   $('#imageHint').textContent = isIOSDevice() && canShare
     ? 'Tap “Save to Photos / Gallery”, then choose “Save Image”. You can also press and hold the image.'
-    : 'Tap “Save to Photos / Gallery”, or press and hold the image and choose “Save Image / Download image”.';
+    : 'Tap “Save to Photos / Gallery”. If nothing downloads, press and hold the image and choose “Save Image”.';
   $('#imageModal').hidden = false;
 }
 
@@ -763,11 +962,12 @@ async function downloadReceipt() {
     const canvas = await renderReceiptCanvas(order);
     const dataUrl = canvas.toDataURL('image/png');
     const filename = `Petron-Collectibles-${order.orderNo}-receipt.png`;
+    prepareReceiptAssets(dataUrl, filename);
     if (isTouchDevice()) {
       openReceiptImage(dataUrl, filename);
       return;
     }
-    downloadBlob(dataUrlToBlob(dataUrl), filename);
+    downloadBlob(receiptBlob, filename);
     showToast('Receipt image downloaded');
   } catch (err) {
     console.error(err);
@@ -779,41 +979,46 @@ async function downloadReceipt() {
 }
 
 $('#saveReceiptBtn').addEventListener('click', async () => {
-  if (!receiptDataUrl) return;
-  const blob = dataUrlToBlob(receiptDataUrl);
-  const file = makeShareFile(blob, receiptFilename);
+  if (!receiptBlob) return;
+  const file = makeShareFile(receiptBlob, receiptFilename);
+  const fallback = () => {
+    if (!openImageInNewTab(receiptObjectUrl || receiptDataUrl)) {
+      showToast('Allow pop-ups, or press and hold the image above to save it.');
+      return;
+    }
+    showToast('Press and hold the image, then tap “Save Image”');
+  };
+
   if (isIOSDevice() && canShareFile(file)) {
     try {
       await navigator.share({ files: [file], title: 'Petron Collectibles receipt' });
-      showToast('Receipt saved to Photos');
+      showToast('Choose “Save Image” in the share sheet to keep it in Photos');
     } catch (err) {
-      if (err && err.name !== 'AbortError') {
-        openImageInNewTab(receiptDataUrl);
-        showToast('Press and hold the image, then tap “Save Image”');
-      }
+      if (err && err.name !== 'AbortError') fallback();
     }
     return;
   }
-  if (isIOSDevice()) {
-    openImageInNewTab(receiptDataUrl);
-    showToast('Press and hold the opened image, then tap “Save Image”');
-    return;
+
+  try {
+    triggerDownload(receiptObjectUrl || receiptDataUrl, receiptFilename);
+    showToast(isAndroidDevice()
+      ? 'Receipt downloaded — check Gallery or Downloads'
+      : 'Receipt image saved');
+  } catch (err) {
+    console.error(err);
+    fallback();
   }
-  triggerDownload(receiptDataUrl, receiptFilename);
-  showToast(isAndroidDevice()
-    ? 'Receipt saved — check Gallery or Downloads'
-    : 'Receipt image saved');
 });
 
 $('#openReceiptBtn').addEventListener('click', () => {
-  if (!receiptDataUrl) return;
-  if (!openImageInNewTab(receiptDataUrl)) showToast('Allow pop-ups, or press and hold the image above to save it.');
+  if (!receiptBlob) return;
+  const src = receiptObjectUrl || receiptDataUrl;
+  if (!openImageInNewTab(src)) showToast('Allow pop-ups, or press and hold the image above to save it.');
 });
 
 $('#shareReceiptBtn').addEventListener('click', async () => {
-  if (!receiptDataUrl) return;
-  const blob = dataUrlToBlob(receiptDataUrl);
-  const file = makeShareFile(blob, receiptFilename);
+  if (!receiptBlob) return;
+  const file = makeShareFile(receiptBlob, receiptFilename);
   if (!canShareFile(file)) { showToast('Sharing is unavailable — tap Save to Photos / Gallery instead.'); return; }
   try {
     await navigator.share({ files: [file], title: 'Petron Collectibles receipt', text: 'Petron Collectibles order receipt' });
@@ -949,7 +1154,7 @@ $('#fbContactBtn').addEventListener('click', () => {
   if (!currentOrder) return;
   const summary = [
     `Petron Collectibles order ${currentOrder.orderNo} (limited cars only)`,
-    ...currentOrder.lines.map(l => `${l.car.brand} ${l.car.name} (${l.size}) × ${l.qty} = ${money(priceOf(l.car) * l.qty)}`),
+    ...currentOrder.lines.map(l => `${l.car.brand} ${l.car.name} (${l.size})${isLimitedEdition(l.car) ? ' — Limited edition' : ''} × ${l.qty} = ${money(priceOf(l.car) * l.qty)}`),
     `Total payment: ${money(currentOrder.total)}`,
     `Name: ${currentOrder.name}`
   ].join('\n');
