@@ -7,7 +7,7 @@
   <title>Petron Collectibles | Limited Cars Only</title>
   <link rel="icon" type="image/png" href="assets/logos/petron-icon.png?v=20261216a">
   <link rel="apple-touch-icon" href="assets/logos/petron-icon.png?v=20261216a">
-  <link rel="stylesheet" href="styles.css?v=20261217b">
+  <link rel="stylesheet" href="styles.css?v=20261217c">
 </head>
 <body>
   <header class="topbar">
@@ -160,9 +160,7 @@
       <label id="addressField">Delivery address
         <textarea id="deliveryAddress" name="deliveryAddress" rows="2" placeholder="Street, barangay, city…" required></textarea>
       </label>
-      <button class="address-hint" type="button" id="useCapri">Use Capri, Novaliches, Quezon City</button>
       <label>Notes for the seller<textarea id="orderNotes" name="orderNotes" rows="2" placeholder="Optional — timing, packaging, etc."></textarea></label>
-      <label>Photo / reference link (optional)<input type="url" id="photoLink" name="photoLink" placeholder="Paste a link to a photo of the cars you want"></label>
     </form>
 
     <div class="cart-foot">
@@ -229,9 +227,18 @@
       <div class="receipt-preview" id="receiptPreview" aria-label="Completed order receipt"></div>
       <div class="success-actions">
         <button class="btn btn-primary" type="button" id="downloadBtn">Download receipt (image)</button>
+        <button class="btn btn-ghost" type="button" id="shareLinkBtn">Share order slip link</button>
         <button class="btn btn-ghost" type="button" id="printBtn">Print / save as PDF</button>
         <a class="btn btn-ghost" id="fbContactBtn" href="https://www.facebook.com/pangelinopaul" target="_blank" rel="noopener">Send to seller on Facebook</a>
         <button class="btn btn-ghost" type="button" id="newOrderBtn">Start a new order</button>
+        <button class="btn btn-ghost" type="button" id="backHomeBtn" hidden>← Back to home</button>
+      </div>
+      <div class="slip-link-box" id="slipLinkBox" hidden>
+        <label for="slipLinkInput">Shareable order slip link</label>
+        <div class="slip-link-row">
+          <input id="slipLinkInput" type="text" readonly aria-label="Shareable order slip link">
+          <button class="btn btn-ghost" type="button" id="copySlipLinkBtn">Copy</button>
+        </div>
       </div>
       <p class="success-hint">Save the receipt image and send it to the seller on Facebook with photos of the cars you want.</p>
     </div>
@@ -262,6 +269,6 @@
 
   <script src="assets/receipt-thumbs.js?v=20261216a"></script>
   <script src="https://static.sketchfab.com/api/sketchfab-viewer-1.12.1.js"></script>
-  <script src="app.js?v=20261217b"></script>
+  <script src="app.js?v=20261217c"></script>
 </body>
 </html>

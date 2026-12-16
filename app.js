@@ -73,23 +73,33 @@ CARS.push(
   { id: '31', name: 'Ford GT', brand: 'Ford', family: 'GT', color: 'Red', scale: '1:32', image: C2 + 'ford-gt-red.jpg', desc: 'Red Ford GT supercar in the black and silver Petron box.' }
 );
 
-/* Keep one entry per unique model + colour + size. Numbered "(2)/(3)" repeats
-   and BC/standard naming variants of the same casting are collapsed. */
-function dedupeKey(c) {
-  const name = c.name.replace(/\s*\((?:2|3)\)\s*$/, '').replace(/\s+BC\b/i, '').trim().toLowerCase();
-  const color = c.color.replace(/dark\s+/i, '').trim().toLowerCase();
-  const size = c.scale === '1:24' ? '1:24' : '1:32';
-  return `${c.brand.toLowerCase()}|${name}|${color}|${size}`;
+/* Keep one entry per unique model + size. Numbered "(2)/(3)" repeats,
+   colour variants and BC/standard naming variants of the same casting are
+   collapsed into the best-matching photo for that model. */
+function normalizedModelName(c) {
+  return c.name.replace(/\s*\((?:2|3)\)\s*$/, '').replace(/\s+BC\b/i, '').trim().toLowerCase();
 }
-const seenCars = new Set();
-const uniqueCars = CARS.filter(c => {
+function dedupeKey(c) {
+  const size = c.scale === '1:24' ? '1:24' : '1:32';
+  return `${c.brand.toLowerCase()}|${normalizedModelName(c)}|${size}`;
+}
+function imageMatchScore(c) {
+  const img = String(c.image || '').toLowerCase();
+  const tokens = normalizedModelName(c).split(/[^a-z0-9]+/).filter(t => t.length > 2);
+  let score = 0;
+  tokens.forEach(token => { if (img.includes(token)) score += 10; });
+  const colorToken = String(c.color || '').toLowerCase().replace(/\s+/g, '-');
+  if (colorToken && img.includes(colorToken)) score += 5;
+  return score;
+}
+const bestByModel = new Map();
+CARS.forEach(c => {
   const key = dedupeKey(c);
-  if (seenCars.has(key)) return false;
-  seenCars.add(key);
-  return true;
+  const current = bestByModel.get(key);
+  if (!current || imageMatchScore(c) > imageMatchScore(current)) bestByModel.set(key, c);
 });
 CARS.length = 0;
-CARS.push(...uniqueCars);
+CARS.push(...bestByModel.values());
 
 /* Pricing by display scale. The two Petron promo castings have no stated scale,
    so they are charged at the 1:32 rate and labelled as such. The 918 Spyder keeps
@@ -105,6 +115,7 @@ function sizeOf(car) { return car.scale === '1:24' ? '1:24' : '1:32'; }
 function isLimitedEdition(car) { return sizeOf(car) === '1:24' || /918\s*spyder/i.test(car.name); }
 const PRICE_OVERRIDES = { '07': 500 }; // 918 Spyder — deliberately unchanged
 function priceOf(car) { return PRICE_OVERRIDES[car.id] ?? priceOfSize(sizeOf(car)); }
+function linePrice(line) { return Number.isFinite(Number(line.price)) ? Number(line.price) : priceOf(line.car); }
 function money(value) { return '₱' + Number(value).toLocaleString('en-PH'); }
 
 /* Each card is styled after the real packaging in the collection. */
@@ -407,6 +418,7 @@ const state = { filter: 'All', query: '', sort: 'collection', size: 'All' };
 let cart = {};
 let currentOrder = null;
 let detailCurrentId = null;
+let sharedSlipView = false;
 
 /* Keep the phone's hardware Back button inside the order flow instead of
    closing the page. Each overlay is one step: image → slip → cart → page. */
@@ -428,7 +440,12 @@ function goBackOne() {
     closeModal('imageModal');
   } else if (view === 'success') {
     $('#successModal').hidden = true;
-    openCart({ skipState: true });
+    if (sharedSlipView) {
+      sharedSlipView = false;
+      try { history.replaceState({ petronView: true }, '', location.pathname + location.search); } catch (e) {}
+    } else {
+      openCart({ skipState: true });
+    }
   } else if (view === 'model') {
     closeModal('modelModal');
     if (modelReturnToDetail && detailCurrentId) {
@@ -449,6 +466,10 @@ function initViewHistory() {
   try { history.replaceState({ petronView: true }, ''); } catch (e) {}
   window.addEventListener('popstate', () => {
     if (goBackOne()) pushViewState();
+  });
+  window.addEventListener('hashchange', () => {
+    const order = decodeSharedSlip();
+    if (order && !sharedSlipView) showOrderSlip(order, true);
   });
 }
 
@@ -474,7 +495,7 @@ function saveCart() {
 if (cartChanged) saveCart();
 
 function cartLines() {
-  return CARS.filter(c => cart[c.id] > 0 && !isOutOfStock(c)).map(c => ({ car: c, size: sizeOf(c), qty: cart[c.id] }));
+  return CARS.filter(c => cart[c.id] > 0 && !isOutOfStock(c)).map(c => ({ car: c, size: sizeOf(c), qty: cart[c.id], price: priceOf(c) }));
 }
 
 function totalCars() {
@@ -482,7 +503,7 @@ function totalCars() {
 }
 
 function totalPayment(lines = cartLines()) {
-  return lines.reduce((sum, line) => sum + priceOf(line.car) * line.qty, 0);
+  return lines.reduce((sum, line) => sum + linePrice(line) * line.qty, 0);
 }
 
 function escapeHtml(value) {
@@ -756,18 +777,22 @@ function syncMethod() {
 }
 
 function buildPrintArea(order) {
-  const rows = order.lines.map(({ car, size, qty }) => `
+  const rows = order.lines.map(line => {
+    const { car, size, qty } = line;
+    const unit = linePrice(line);
+    return `
     <tr class="slip-item">
-      <td><img src="${car.image}" alt="${escapeHtml(car.name)}"></td>
+      <td><img src="${escapeHtml(car.image)}" alt="${escapeHtml(car.name)}"></td>
       <td>
         <h3>${escapeHtml(car.name)}</h3>
-        <p>${isLimitedEdition(car) ? '<strong class="slip-limited">Limited edition</strong> · ' : ''}${escapeHtml(car.brand)} · ${escapeHtml(car.color)} · ${escapeHtml(size)} · ${money(priceOf(car))} each</p>
+        <p>${isLimitedEdition(car) ? '<strong class="slip-limited">Limited edition</strong> · ' : ''}${escapeHtml(car.brand)} · ${escapeHtml(car.color)} · ${escapeHtml(size)} · ${money(unit)} each</p>
         <p>${escapeHtml(car.desc)}</p>
       </td>
       <td class="qty">${qty}</td>
-      <td class="amount">${money(priceOf(car) * qty)}</td>
+      <td class="amount">${money(unit * qty)}</td>
     </tr>
-  `).join('');
+  `;
+  }).join('');
 
   const receiptHtml = `
     <div class="slip-head">
@@ -780,7 +805,6 @@ function buildPrintArea(order) {
       <div><span>Fulfilment</span><strong>${escapeHtml(order.method)}</strong></div>
       <div style="flex-basis:100%"><span>${order.method === 'Deliver' ? 'Delivery address' : 'Pickup note'}</span><strong>${escapeHtml(order.address || (order.method === 'Pickup' ? 'Capri, Novaliches, Quezon City' : '—'))}</strong></div>
       ${order.notes ? `<div style="flex-basis:100%"><span>Notes</span><strong>${escapeHtml(order.notes)}</strong></div>` : ''}
-      ${order.photoLink ? `<div style="flex-basis:100%"><span>Photo reference</span><strong>${escapeHtml(order.photoLink)}</strong></div>` : ''}
     </div>
     <table class="slip-table">
       <thead><tr><th style="width:110px">Photo</th><th>Car &amp; description</th><th style="width:46px">Qty</th><th style="width:90px">Amount</th></tr></thead>
@@ -802,6 +826,116 @@ function buildPrintArea(order) {
   `;
   $('#print-area').innerHTML = receiptHtml;
   $('#receiptPreview').innerHTML = receiptHtml;
+}
+
+function utf8ToBase64(str) {
+  const bytes = new TextEncoder().encode(str);
+  let bin = '';
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function base64ToUtf8(value) {
+  const padded = value.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((value.length + 3) % 4);
+  const bin = atob(padded);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new TextDecoder().decode(bytes);
+}
+function safeSlipImage(src) {
+  const value = String(src || '');
+  return /^assets\/[A-Za-z0-9_\-./]+\.(?:jpe?g|png|webp)$/i.test(value) && !value.includes('..')
+    ? value
+    : 'assets/logos/petron-icon.png';
+}
+function orderPayload(order) {
+  return {
+    v: 1,
+    orderNo: order.orderNo,
+    date: order.date,
+    name: order.name,
+    contact: order.contact || '',
+    method: order.method,
+    address: order.address || '',
+    notes: order.notes || '',
+    total: order.total,
+    lines: order.lines.map(line => ({
+      qty: line.qty,
+      size: line.size,
+      price: linePrice(line),
+      car: {
+        id: line.car.id,
+        name: line.car.name,
+        brand: line.car.brand,
+        color: line.car.color,
+        desc: line.car.desc,
+        image: line.car.image,
+        scale: line.car.scale || line.size
+      }
+    }))
+  };
+}
+function slipShareUrl(order) {
+  const encoded = utf8ToBase64(JSON.stringify(orderPayload(order)));
+  return `${location.origin}${location.pathname}#slip=${encoded}`;
+}
+function decodeSharedSlip() {
+  const match = location.hash.match(/(?:^#|&)slip=([A-Za-z0-9_-]+)/);
+  if (!match) return null;
+  try {
+    const data = JSON.parse(base64ToUtf8(match[1]));
+    if (!data || data.v !== 1 || !Array.isArray(data.lines) || !data.lines.length) return null;
+    const lines = data.lines.slice(0, 100).map(item => {
+      const car = item.car || {};
+      if (!car.name || !car.image) return null;
+      return {
+        car: {
+          id: String(car.id || ''),
+          name: String(car.name).slice(0, 120),
+          brand: String(car.brand || '').slice(0, 60),
+          color: String(car.color || '').slice(0, 60),
+          desc: String(car.desc || '').slice(0, 300),
+          image: safeSlipImage(car.image),
+          scale: car.scale === '1:24' ? '1:24' : '1:32'
+        },
+        size: item.size === '1:24' ? '1:24' : '1:32',
+        qty: Math.max(1, Math.min(99, Number(item.qty) || 1)),
+        price: Number.isFinite(Number(item.price)) ? Number(item.price) : undefined
+      };
+    }).filter(Boolean);
+    if (!lines.length) return null;
+    return {
+      orderNo: String(data.orderNo || 'ORD-SHARED').slice(0, 40),
+      date: String(data.date || '').slice(0, 80),
+      name: String(data.name || 'Customer').slice(0, 120),
+      contact: String(data.contact || '').slice(0, 120),
+      method: data.method === 'Pickup' ? 'Pickup' : 'Deliver',
+      address: String(data.address || '').slice(0, 300),
+      notes: String(data.notes || '').slice(0, 300),
+      lines,
+      total: Number.isFinite(Number(data.total)) ? Number(data.total) : lines.reduce((s, l) => s + linePrice(l) * l.qty, 0)
+    };
+  } catch (err) {
+    return null;
+  }
+}
+function showOrderSlip(order, shared) {
+  sharedSlipView = !!shared;
+  currentOrder = order;
+  buildPrintArea(order);
+  $('#successTitle').textContent = shared ? 'Shared order slip' : 'Order slip ready';
+  $('#successText').textContent = shared
+    ? `Order ${order.orderNo} for ${order.name}. Total payment: ${money(order.total)}.`
+    : `${order.lines.reduce((s, l) => s + l.qty, 0)} car(s) prepared for ${order.name}. Total payment: ${money(order.total)}. Send this slip or photos of the cars you want to ${SELLER_FB_LABEL}.`;
+  $('#newOrderBtn').hidden = !!shared;
+  $('#backHomeBtn').hidden = !shared;
+  const back = $('#successModal [data-back="success"]');
+  if (back) back.textContent = shared ? '← Home' : '← Back';
+  $('#successModal').hidden = false;
+  pushViewState();
+}
+function goHome() {
+  try { history.replaceState({ petronView: true }, '', location.pathname + location.search); } catch (e) {}
+  location.reload();
 }
 
 const RECEIPT_IMG = window.RECEIPT_IMAGES || {};
@@ -831,7 +965,6 @@ async function renderReceiptCanvas(order) {
       order.address || (order.method === 'Pickup' ? 'Capri, Novaliches, Quezon City' : '—')]
   ];
   if (order.notes) meta.push(['Notes', order.notes]);
-  if (order.photoLink) meta.push(['Photo reference', order.photoLink]);
   const H = 150 + meta.length * 24 + 46 + order.lines.length * rowH + 120 + 150;
   const scale = 2;
   const canvas = document.createElement('canvas');
@@ -887,12 +1020,12 @@ async function renderReceiptCanvas(order) {
     ctx.strokeStyle = '#ddd'; ctx.lineWidth = 1; ctx.strokeRect(48, y + 8, 100, 72);
     ctx.fillStyle = '#111'; ctx.font = font(15, '800'); ctx.fillText(line.car.name, 160, y + 26);
     ctx.fillStyle = '#555'; ctx.font = font(12); ctx.fillText(`${line.car.brand} · ${line.car.color}`, 160, y + 45);
-    ctx.fillStyle = isLimitedEdition(line.car) ? '#e3001f' : '#777'; ctx.font = font(11, isLimitedEdition(line.car) ? '800' : ''); ctx.fillText(`${money(priceOf(line.car))} each${isLimitedEdition(line.car) ? ' · LIMITED EDITION' : ''}`, 160, y + 62);
+    ctx.fillStyle = isLimitedEdition(line.car) ? '#e3001f' : '#777'; ctx.font = font(11, isLimitedEdition(line.car) ? '800' : ''); ctx.fillText(`${money(linePrice(line))} each${isLimitedEdition(line.car) ? ' · LIMITED EDITION' : ''}`, 160, y + 62);
     ctx.fillStyle = '#111'; ctx.font = font(13, '700');
     ctx.fillText(line.size, 500, y + 34);
     ctx.fillText(String(line.qty), 620, y + 34);
     ctx.textAlign = 'right'; ctx.font = font(15, '800');
-    ctx.fillText(money(priceOf(line.car) * line.qty), W - 40, y + 34);
+    ctx.fillText(money(linePrice(line) * line.qty), W - 40, y + 34);
     ctx.textAlign = 'left';
     ctx.strokeStyle = '#eee';
     ctx.beginPath(); ctx.moveTo(40, y + rowH - 4); ctx.lineTo(W - 40, y + rowH - 4); ctx.stroke();
@@ -977,8 +1110,9 @@ function downloadBlob(blob, filename) {
 function openImageInNewTab(src) {
   const w = window.open('', '_blank');
   if (!w) return false;
+  const homeUrl = location.origin + location.pathname;
   try {
-    w.document.write('<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><title>Petron Collectibles receipt</title><style>html,body{margin:0;background:#fff;min-height:100%}body{display:flex;align-items:flex-start;justify-content:center}img{display:block;width:100%;height:auto;max-width:900px;background:#fff}</style></head><body><img src="' + src + '" alt="Petron Collectibles order receipt"></body></html>');
+    w.document.write(`<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><title>Petron Collectibles receipt</title><style>html,body{margin:0;background:#fff;min-height:100%}.bar{position:sticky;top:0;z-index:2;display:flex;align-items:center;padding:10px 12px;background:#fff;border-bottom:1px solid #e5e7eb}.back{border:1px solid #d9dde5;border-radius:10px;background:#fff;padding:9px 13px;font:800 13px Arial,sans-serif;color:#111;cursor:pointer}img{display:block;width:100%;height:auto;max-width:900px;margin:0 auto;background:#fff}</style></head><body><div class="bar"><button class="back" type="button" onclick="backHome()">← Back to home</button></div><img src="${src}" alt="Petron Collectibles order receipt"><script>function backHome(){try{window.close()}catch(e){}setTimeout(function(){location.href=${JSON.stringify(homeUrl)}},300)}</script></body></html>`);
     w.document.close();
     return true;
   } catch (err) {
@@ -1189,12 +1323,6 @@ $('#cartItems').addEventListener('click', e => {
 
 $$('input[name="method"]').forEach(radio => radio.addEventListener('change', syncMethod));
 
-$('#useCapri').addEventListener('click', () => {
-  $('#deliveryAddress').value = 'Capri, Novaliches, Quezon City';
-  syncMethod();
-  $('#deliveryAddress').focus();
-});
-
 $('#orderForm').addEventListener('submit', e => {
   e.preventDefault();
   const lines = cartLines();
@@ -1221,17 +1349,14 @@ $('#orderForm').addEventListener('submit', e => {
     method,
     address,
     notes: $('#orderNotes').value.trim(),
-    photoLink: $('#photoLink').value.trim(),
     lines,
     total: totalPayment(lines)
   };
 
-  buildPrintArea(currentOrder);
   $('#toast').classList.remove('show');
   closeCart();
-  $('#successText').textContent = `${lines.reduce((s, l) => s + l.qty, 0)} car(s) prepared for ${name}. Total payment: ${money(currentOrder.total)}. Send this slip or photos of the cars you want to ${SELLER_FB_LABEL}.`;
-  $('#successModal').hidden = false;
-  pushViewState();
+  $('#slipLinkBox').hidden = true;
+  showOrderSlip(currentOrder, false);
 });
 
 $('#printBtn').addEventListener('click', () => window.print());
@@ -1242,7 +1367,7 @@ $('#fbContactBtn').addEventListener('click', () => {
   if (!currentOrder) return;
   const summary = [
     `Petron Collectibles order ${currentOrder.orderNo} (limited cars only)`,
-    ...currentOrder.lines.map(l => `${l.car.brand} ${l.car.name} (${l.size})${isLimitedEdition(l.car) ? ' — Limited edition' : ''} × ${l.qty} = ${money(priceOf(l.car) * l.qty)}`),
+    ...currentOrder.lines.map(l => `${l.car.brand} ${l.car.name} (${l.size})${isLimitedEdition(l.car) ? ' — Limited edition' : ''} × ${l.qty} = ${money(linePrice(l) * l.qty)}`),
     `Total payment: ${money(currentOrder.total)}`,
     `Name: ${currentOrder.name}`
   ].join('\n');
@@ -1250,10 +1375,53 @@ $('#fbContactBtn').addEventListener('click', () => {
   showToast('Order copied — paste it in your Facebook message');
 });
 
+$('#shareLinkBtn').addEventListener('click', async () => {
+  if (!currentOrder) return;
+  const url = slipShareUrl(currentOrder);
+  const input = $('#slipLinkInput');
+  input.value = url;
+  $('#slipLinkBox').hidden = false;
+  const title = `Petron Collectibles order slip ${currentOrder.orderNo}`;
+  if (navigator.share) {
+    try {
+      await navigator.share({ title, text: 'View this Petron Collectibles order slip:', url });
+      showToast('Order slip link ready to share');
+      return;
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+    }
+  }
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(url);
+      showToast('Order slip link copied');
+      return;
+    }
+  } catch (err) {}
+  input.focus();
+  input.select();
+  showToast('Copy the link from the box below');
+});
+$('#copySlipLinkBtn').addEventListener('click', async () => {
+  const input = $('#slipLinkInput');
+  if (!input.value) return;
+  input.focus();
+  input.select();
+  try {
+    await navigator.clipboard.writeText(input.value);
+    showToast('Order slip link copied');
+  } catch (err) {
+    showToast('Press and hold the link to copy it');
+  }
+});
+$('#backHomeBtn').addEventListener('click', goHome);
+
 $('#newOrderBtn').addEventListener('click', () => {
   cart = {};
   saveCart();
   currentOrder = null;
+  sharedSlipView = false;
+  $('#slipLinkBox').hidden = true;
   $('#orderForm').reset();
   syncMethod();
   renderCars();
@@ -1306,4 +1474,6 @@ renderChips();
 renderCars();
 renderCart();
 syncMethod();
+const sharedOrder = decodeSharedSlip();
+if (sharedOrder) showOrderSlip(sharedOrder, true);
 initVisitorCounter();

@@ -440,7 +440,6 @@ footer a { color: var(--accent-dark); text-decoration: underline; }
 .method-option span { display: grid; }
 .method-option strong { font-size: 13px; color: var(--ink); }
 .method-option small { font-size: 11px; color: var(--ink-soft); font-weight: 500; }
-.address-hint { justify-self: start; border: 0; background: transparent; color: var(--accent); font-size: 11px; font-weight: 700; padding: 0; }
 .cart-foot { position: sticky; bottom: 0; z-index: 2; padding: 16px 22px 22px; border-top: 1px solid var(--line); background: var(--paper); }
 .cart-total { display: flex; align-items: center; justify-content: space-between; font-size: 13px; }
 .cart-total strong { font-size: 20px; }
@@ -500,6 +499,11 @@ footer a { color: var(--accent-dark); text-decoration: underline; }
   border: 1px solid var(--line); border-radius: 14px; background: #fff; color: #111;
 }
 .success-actions { position: sticky; bottom: 0; z-index: 2; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 10px 0 4px; background: #fff; }
+.slip-link-box { margin-top: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); }
+.slip-link-box label { display: block; margin-bottom: 6px; font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; color: var(--ink-soft); }
+.slip-link-row { display: flex; gap: 8px; align-items: stretch; }
+.slip-link-row input { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 9px; padding: 9px 10px; background: #fff; color: var(--ink); font-size: 12px; }
+.slip-link-row .btn { min-height: 38px; padding: 0 14px; font-size: 12px; white-space: nowrap; }
 .success-hint { margin-top: 12px !important; text-align: center; font-size: 11px; }
 
 /* Screen version of the printable receipt — stays on white paper */
@@ -594,6 +598,8 @@ footer a { color: var(--accent-dark); text-decoration: underline; }
   .success-actions .btn { min-height: 42px; padding: 0 8px; font-size: 12px; }
   .success-actions #downloadBtn { grid-column: 1 / -1; }
   .success-hint { display: none; }
+  .slip-link-row { flex-direction: column; }
+  .slip-link-row .btn { width: 100%; }
   .receipt-preview { flex: 1 1 auto; min-height: 0; max-height: none; margin: 12px 0; padding: 12px; overflow-x: hidden; }
   .receipt-preview .slip-head h1 { font-size: 16px; }
   .receipt-preview .slip-meta { gap: 10px 16px; }
