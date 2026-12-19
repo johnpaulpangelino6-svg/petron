@@ -426,6 +426,7 @@ function pushViewState() {
   try { history.pushState({ petronView: true }, ''); } catch (e) {}
 }
 function topView() {
+  if (!$('#guideModal').hidden) return 'guide';
   if (!$('#imageModal').hidden) return 'image';
   if (!$('#successModal').hidden) return 'success';
   if (!$('#modelModal').hidden) return 'model';
@@ -436,7 +437,11 @@ function topView() {
 function goBackOne() {
   const view = topView();
   if (!view) return false;
-  if (view === 'image') {
+  if (view === 'guide') {
+    $('#guideModal').hidden = true;
+    document.body.classList.remove('guide-open');
+    markGuideSeen();
+  } else if (view === 'image') {
     closeModal('imageModal');
   } else if (view === 'success') {
     $('#successModal').hidden = true;
@@ -1055,6 +1060,8 @@ function showOrderSlip(order, shared) {
   if (linkBox) linkBox.hidden = !shared;
   const linkLabel = $('#slipLinkLabel');
   if (linkLabel) linkLabel.textContent = shared ? 'Share this order slip link' : 'Shareable order slip link';
+  const shareTip = $('#shareTip');
+  if (shareTip) shareTip.hidden = !!shared;
   const shareBtn = $('#shareLinkBtn');
   if (shareBtn) shareBtn.textContent = shared ? 'Share this link' : 'Share order slip link';
   const back = $('#successModal [data-back="success"]');
@@ -1430,6 +1437,7 @@ $('#visitOrderBtn').addEventListener('click', () => {
   $('#collection').scrollIntoView({ behavior: 'smooth' });
   openCart();
 });
+$('#guideReplayBtn').addEventListener('click', () => openGuide(0));
 $('#closeCart').addEventListener('click', closeCart);
 $('#overlay').addEventListener('click', () => {
   closeCart();
@@ -1565,36 +1573,194 @@ $('#newOrderBtn').addEventListener('click', () => {
   showToast('Ready for a new order');
 });
 
-/* Live visitor counter (Abacus public counter) with a local fallback when offline */
+/* Full-screen ordering guide: one slide at a time, shown automatically to new
+   visitors until they finish or skip it (remembered on this device). */
+const GUIDE_SEEN = 'petron-guide-seen-v1';
+const guideSlides = $$('#guideModal .guide-slide');
+let guideIndex = 0;
+
+function guideSeen() {
+  try { if (localStorage.getItem(GUIDE_SEEN) === '1') return true; } catch (e) {}
+  return visitCookieGet('petron_guide_seen') === '1';
+}
+function markGuideSeen() {
+  try { localStorage.setItem(GUIDE_SEEN, '1'); } catch (e) {}
+  visitCookieSet('petron_guide_seen', '1', 365);
+}
+function renderGuide() {
+  guideSlides.forEach((slide, i) => slide.classList.toggle('is-active', i === guideIndex));
+  const dots = $('#guideProgress');
+  if (dots) {
+    dots.innerHTML = guideSlides.map((_, i) =>
+      `<button class="guide-dot${i === guideIndex ? ' is-active' : ''}" type="button" data-guide-dot="${i}" aria-label="Go to slide ${i + 1}"></button>`
+    ).join('');
+  }
+  const count = $('#guideCount');
+  if (count) count.textContent = `${guideIndex + 1} of ${guideSlides.length}`;
+  const prev = $('#guidePrev');
+  if (prev) prev.disabled = guideIndex === 0;
+  const next = $('#guideNext');
+  if (next) next.textContent = guideIndex === guideSlides.length - 1 ? 'Start browsing →' : 'Next →';
+  const stage = $('#guideStage');
+  if (stage) stage.scrollTop = 0;
+}
+function openGuide(startIndex) {
+  if (!guideSlides.length) return;
+  guideIndex = Math.max(0, Math.min(guideSlides.length - 1, Number(startIndex) || 0));
+  const modal = $('#guideModal');
+  const wasHidden = modal.hidden;
+  modal.hidden = false;
+  document.body.classList.add('guide-open');
+  renderGuide();
+  if (wasHidden) pushViewState();
+}
+function closeGuide(goToCollection) {
+  const modal = $('#guideModal');
+  if (modal.hidden) return;
+  markGuideSeen();
+  navigateBack();
+  if (goToCollection) {
+    const target = $('#collection');
+    if (target) target.scrollIntoView({ behavior: 'smooth' });
+  }
+}
+function guideStep(delta) {
+  if (delta > 0 && guideIndex >= guideSlides.length - 1) { closeGuide(true); return; }
+  guideIndex = Math.max(0, Math.min(guideSlides.length - 1, guideIndex + delta));
+  renderGuide();
+}
+$('#guideNext').addEventListener('click', () => guideStep(1));
+$('#guidePrev').addEventListener('click', () => guideStep(-1));
+$('#guideSkip').addEventListener('click', () => closeGuide(false));
+$('#guideProgress').addEventListener('click', e => {
+  const dot = e.target.closest('[data-guide-dot]');
+  if (!dot) return;
+  guideIndex = Math.max(0, Math.min(guideSlides.length - 1, Number(dot.dataset.guideDot) || 0));
+  renderGuide();
+});
+$$('a[href="#how"]').forEach(link => link.addEventListener('click', e => {
+  e.preventDefault();
+  openGuide(0);
+}));
+document.addEventListener('keydown', e => {
+  if ($('#guideModal').hidden) return;
+  if (e.key === 'ArrowRight') { e.preventDefault(); guideStep(1); }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); guideStep(-1); }
+  else if (e.key === 'Escape') { e.preventDefault(); closeGuide(false); }
+});
+(() => {
+  const stage = $('#guideStage');
+  if (!stage) return;
+  let startX = 0, startY = 0;
+  stage.addEventListener('touchstart', e => {
+    const t = e.changedTouches[0];
+    startX = t.clientX; startY = t.clientY;
+  }, { passive: true });
+  stage.addEventListener('touchend', e => {
+    const t = e.changedTouches[0];
+    const dx = t.clientX - startX;
+    const dy = t.clientY - startY;
+    if (Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
+    guideStep(dx < 0 ? 1 : -1);
+  }, { passive: true });
+})();
+
+/* Live visitor counter (Abacus public counter).
+   One count per device/browser: persistent flags in localStorage AND a long-lived
+   cookie stop reloads, new tabs and reopening the site from bumping the total
+   again (the cookie also covers browsers where localStorage is blocked or wiped).
+   The last known total is cached so the number shows instantly while the request runs. */
 const VISIT_API = 'https://abacus.jasoncameron.dev';
 const VISIT_NS = 'petron-collectibles-capri';
 const VISIT_KEY = 'visits';
-const VISIT_SEEN = 'petron-visit-counted';
+const VISIT_SEEN = 'petron-visit-counted';          // legacy per-session flag
+const VISIT_DEVICE = 'petron-visit-device-v2';      // persistent "already counted on this device"
+const VISIT_COOKIE = 'petron_visited';              // cookie mirror of VISIT_DEVICE
+const VISIT_CACHE = 'petron-visit-total-v2';        // last server total
 const VISIT_LOCAL = 'petron-visit-fallback';
+const VISIT_LOCAL_SEEN = 'petron-visit-offline-v2';
+
+function visitGet(store, key) {
+  try { return store.getItem(key); } catch (e) { return null; }
+}
+function visitSet(store, key, value) {
+  try { store.setItem(key, value); } catch (e) {}
+}
+function visitRemove(store, key) {
+  try { store.removeItem(key); } catch (e) {}
+}
+function visitCookieGet(name) {
+  try {
+    const match = String(document.cookie || '').match(new RegExp('(?:^|; )' + name + '=([^;]*)'));
+    return match ? decodeURIComponent(match[1]) : null;
+  } catch (e) { return null; }
+}
+function visitCookieSet(name, value, days) {
+  try {
+    const maxAge = Math.max(0, Math.floor(days * 86400));
+    document.cookie = `${name}=${encodeURIComponent(value)}; max-age=${maxAge}; path=/; SameSite=Lax`;
+  } catch (e) {}
+}
 
 async function initVisitorCounter() {
   const el = $('#visitorCount');
   if (!el) return;
-  let counted = false;
-  try { counted = sessionStorage.getItem(VISIT_SEEN) === '1'; } catch (e) {}
+
+  const cachedRaw = Number(visitGet(localStorage, VISIT_CACHE));
+  const hasCache = Number.isFinite(cachedRaw) && cachedRaw > 0;
+  if (hasCache) {
+    el.textContent = cachedRaw.toLocaleString('en-US');
+    el.classList.add('ready');
+  }
+
+  const counted = visitGet(localStorage, VISIT_DEVICE) === '1'
+    || visitCookieGet(VISIT_COOKIE) === '1'
+    || hasCache
+    || visitGet(sessionStorage, VISIT_SEEN) === '1';
+
   let total = null;
+  let pendingHit = false;
+  if (!counted) {
+    // Claim the count before the request so two tabs opening together
+    // can't both increment the public counter.
+    visitSet(localStorage, VISIT_DEVICE, '1');
+    visitCookieSet(VISIT_COOKIE, '1', 730);
+    pendingHit = true;
+  }
   try {
-    const res = await fetch(`${VISIT_API}/${counted ? 'get' : 'hit'}/${VISIT_NS}/${VISIT_KEY}`, { cache: 'no-store' });
+    const res = await fetch(`${VISIT_API}/${pendingHit ? 'hit' : 'get'}/${VISIT_NS}/${VISIT_KEY}`, { cache: 'no-store' });
     if (res.ok) {
       const data = await res.json();
       if (typeof data.value === 'number' && isFinite(data.value)) total = data.value;
     }
   } catch (e) {}
+
   if (total !== null) {
-    try { sessionStorage.setItem(VISIT_SEEN, '1'); } catch (e) {}
+    visitSet(sessionStorage, VISIT_SEEN, '1');
+    visitSet(localStorage, VISIT_DEVICE, '1');
+    visitCookieSet(VISIT_COOKIE, '1', 730);
+    visitSet(localStorage, VISIT_CACHE, String(total));
   } else {
-    let local = Number(localStorage.getItem(VISIT_LOCAL) || 0);
-    if (!counted) {
-      local += 1;
-      try { localStorage.setItem(VISIT_LOCAL, String(local)); sessionStorage.setItem(VISIT_SEEN, '1'); } catch (e) {}
+    // The server couldn't be reached. If we claimed a count that never landed,
+    // release it so the next online visit still counts exactly once.
+    if (pendingHit) {
+      visitRemove(localStorage, VISIT_DEVICE);
+      visitCookieSet(VISIT_COOKIE, '', 0);
     }
-    total = local;
-    el.title = 'Offline estimate for this browser';
+    if (hasCache) {
+      total = cachedRaw;
+      el.title = 'Last known total (offline)';
+    } else {
+      let local = Number(visitGet(localStorage, VISIT_LOCAL) || 0);
+      const localSeen = visitGet(localStorage, VISIT_LOCAL_SEEN) === '1';
+      if (!counted && !localSeen) {
+        local += 1;
+        visitSet(localStorage, VISIT_LOCAL, String(local));
+        visitSet(localStorage, VISIT_LOCAL_SEEN, '1');
+      }
+      total = local;
+      el.title = 'Offline estimate for this browser';
+    }
   }
   el.textContent = total.toLocaleString('en-US');
   el.classList.add('ready');
@@ -1611,4 +1777,7 @@ syncMethod();
 restoreDeliveryDetails();
 const sharedOrder = decodeSharedSlip();
 if (sharedOrder) showOrderSlip(sharedOrder, true);
+else if (!guideSeen()) setTimeout(() => {
+  if ($('#guideModal').hidden && !sharedSlipView && !$('#cartDrawer').classList.contains('open')) openGuide(0);
+}, 500);
 initVisitorCounter();

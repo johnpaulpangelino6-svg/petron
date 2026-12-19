@@ -7,7 +7,7 @@
   <title>Petron Collectibles | Limited Cars Only</title>
   <link rel="icon" type="image/png" href="assets/logos/petron-icon.png?v=20261216a">
   <link rel="apple-touch-icon" href="assets/logos/petron-icon.png?v=20261216a">
-  <link rel="stylesheet" href="styles.css?v=20261217f">
+  <link rel="stylesheet" href="styles.css?v=20261219b">
 </head>
 <body>
   <header class="topbar">
@@ -55,7 +55,7 @@
       <div><strong>7</strong><span>Car families</span></div>
       <div><strong>₱300 / ₱600</strong><span>1:32 / 1:24 price</span></div>
       <div><strong>Pickup or deliver</strong><span>Your choice</span></div>
-      <div class="stat-visitors"><strong id="visitorCount">—</strong><span>Website visitors</span></div>
+      <div class="stat-visitors"><strong id="visitorCount">—</strong><span>Visitors</span></div>
     </section>
 
     <section class="collection" id="collection">
@@ -100,17 +100,70 @@
       </div>
     </section>
 
-    <section class="how" id="how">
-      <div class="how-copy">
-        <p class="eyebrow">Simple ordering</p>
-        <h2>From wishlist to printout in three steps</h2>
-        <p>No account, no checkout maze. Build the list, add your details, and hand the printed slip to the seller. Limited cars only.</p>
+    <section class="how" id="how" aria-labelledby="howTitle">
+      <div class="how-head">
+        <p class="eyebrow">Ordering guide</p>
+        <h2 id="howTitle">How to order — step by step</h2>
+        <p class="how-lead">No account and no online payment. Follow these 6 steps from picking a car to sending your order slip to the seller.</p>
       </div>
-      <ol class="steps">
-        <li><span>01</span><div><strong>Choose your size and cars</strong><p>Filter by 1:24 limited edition (₱600) or 1:32 (₱300), then add the cars you want. Quantities can be changed any time.</p></div></li>
-        <li><span>02</span><div><strong>Choose pickup or delivery</strong><p>Enter your name and address. Delivery defaults to Capri, Novaliches, Quezon City.</p></div></li>
-        <li><span>03</span><div><strong>Print the order slip</strong><p>Every car appears with its photo, name, price and quantity, plus the total payment.</p></div></li>
+      <ol class="guide-grid">
+        <li class="guide-step">
+          <span class="guide-num" aria-hidden="true">1</span>
+          <div>
+            <strong>Pick the car you want</strong>
+            <p>Scroll to the collection below. Tap a photo to read the details, or press <span class="guide-ui">3D view</span> to spin the model. Every card shows its price: 1:24 limited edition is ₱600, 1:32 is ₱300, and the 918 Spyder is ₱500.</p>
+          </div>
+        </li>
+        <li class="guide-step">
+          <span class="guide-num" aria-hidden="true">2</span>
+          <div>
+            <strong>Press “Add”</strong>
+            <p>Tap <span class="guide-ui">Add</span> on the car card, or <span class="guide-ui">Add to order</span> inside the details. The car goes straight into <span class="guide-ui">Your order</span> at the top right — tap again if you want more than one.</p>
+          </div>
+        </li>
+        <li class="guide-step">
+          <span class="guide-num" aria-hidden="true">3</span>
+          <div>
+            <strong>Check “Your order”</strong>
+            <p>Open <span class="guide-ui">Your order</span> to review your cars. Use <span class="guide-ui">−</span> and <span class="guide-ui">+</span> to change the quantity, or <span class="guide-ui">Remove</span> to delete a car. The total payment updates by itself.</p>
+          </div>
+        </li>
+        <li class="guide-step">
+          <span class="guide-num" aria-hidden="true">4</span>
+          <div>
+            <strong>Fill in your delivery details</strong>
+            <p>Type your <b>full name</b>, plus a contact number or email if you want updates. Choose <b>Deliver</b> and type your complete address, or choose <b>Pickup</b> if you will collect in Capri. Your details are saved on this device for next time.</p>
+          </div>
+        </li>
+        <li class="guide-step">
+          <span class="guide-num" aria-hidden="true">5</span>
+          <div>
+            <strong>Create your order slip</strong>
+            <p>Press <span class="guide-ui">Create printable order slip</span>. A ready-made slip appears with a photo, name, size, quantity and price for every car, plus your total payment.</p>
+          </div>
+        </li>
+        <li class="guide-step">
+          <span class="guide-num" aria-hidden="true">6</span>
+          <div>
+            <strong>Copy &amp; share the link to the seller</strong>
+            <p>When the order is done, tap <span class="guide-ui">Share order slip link</span> to copy your link, then paste and send it to the seller on Facebook (or send the downloaded receipt image). For pickup, meet around Capri, Novaliches, Quezon City; for delivery, the seller brings it to your address. Payment is settled with the seller — nothing is charged on this site.</p>
+          </div>
+        </li>
       </ol>
+      <div class="guide-notes">
+        <strong>Good to know</strong>
+        <ul>
+          <li><b>Prices:</b> 1:24 cars are limited edition at ₱600 each · 1:32 cars are ₱300 each · the 918 Spyder is limited edition at ₱500.</li>
+          <li><b>Limited edition</b> cars show a gold “Limited edition” tag on the card and on the order slip.</li>
+          <li><b>Nothing to pay online</b> — this site only prepares your order slip. Pay the seller when you meet or when the order is delivered.</li>
+          <li><b>Keep your slip:</b> use <span class="guide-ui">Share order slip link</span> to save a link you can open again on any phone.</li>
+          <li><b>Out of stock</b> cars cannot be added to the order.</li>
+        </ul>
+      </div>
+      <div class="guide-cta">
+        <a class="btn btn-primary" href="#collection">Start now — browse the collection</a>
+        <button class="btn btn-ghost" type="button" id="guideReplayBtn">Replay the guide (full screen)</button>
+      </div>
     </section>
 
     <section class="visit" id="visit">
@@ -233,6 +286,7 @@
           <button class="btn btn-ghost" type="button" id="copySlipLinkBtn">Copy</button>
         </div>
       </div>
+      <p class="share-tip" id="shareTip">Order done? Tap <strong>Share order slip link</strong> to copy your link, then send it to the seller on Facebook.</p>
       <div class="success-actions">
         <button class="btn btn-primary" type="button" id="downloadBtn">Download receipt (image)</button>
         <button class="btn btn-ghost" type="button" id="shareLinkBtn">Share order slip link</button>
@@ -264,12 +318,171 @@
     </div>
   </div>
 
+  <div class="guide-modal" id="guideModal" hidden>
+    <div class="guide-shell" role="dialog" aria-modal="true" aria-label="Ordering guide">
+      <div class="guide-top">
+        <span class="guide-brand">Petron Collectibles · Ordering guide</span>
+        <button class="guide-skip" type="button" id="guideSkip">Skip</button>
+      </div>
+
+      <div class="guide-card">
+        <div class="guide-progress" id="guideProgress" aria-label="Guide progress"></div>
+
+        <div class="guide-stage" id="guideStage">
+          <article class="guide-slide is-active" data-slide="0">
+            <div class="guide-slide-inner guide-slide-center">
+              <img class="guide-logo" src="assets/logos/petron-logo.png" alt="Petron Collectibles">
+              <p class="guide-eyebrow">Welcome · New here?</p>
+              <h2>Ordering is easy — let us show you how</h2>
+              <p class="guide-text">A quick 6-step tour from picking a car to sending your order slip to the seller. Tap <b>Next</b> to continue, or <b>Skip</b> to go straight to the collection.</p>
+              <div class="guide-chips">
+                <span class="guide-chip">No account needed</span>
+                <span class="guide-chip">Nothing to pay online</span>
+                <span class="guide-chip">Pickup or delivery</span>
+              </div>
+              <div class="guide-photo-strip" aria-hidden="true">
+                <img src="assets/cars2d_clean/aventador-s-orange.jpg" alt="">
+                <img src="assets/cars2d_clean/zonda-revolucion-black.jpg" alt="">
+                <img src="assets/cars2d_clean/bmw-m6-gt3-blue.jpg" alt="">
+              </div>
+            </div>
+          </article>
+
+          <article class="guide-slide" data-slide="1">
+            <div class="guide-slide-inner">
+              <span class="guide-num" aria-hidden="true">1</span>
+              <p class="guide-eyebrow">Step 1 of 6</p>
+              <h2>Pick the car you want</h2>
+              <p class="guide-text">Scroll through the collection. Tap a photo to read the details, or press <span class="guide-ui">3D view</span> to spin the model around. The price is shown on every card.</p>
+              <div class="gx-card" aria-hidden="true">
+                <div class="gx-card-img"><img src="assets/cars2d_clean/aventador-s-orange.jpg" alt=""></div>
+                <div class="gx-card-body">
+                  <small>Lamborghini · 1:32</small>
+                  <strong>Aventador S</strong>
+                  <div class="gx-card-row">
+                    <span class="gx-price">₱300</span>
+                    <span class="gx-btn gx-btn-blue">Add · ₱300</span>
+                  </div>
+                </div>
+              </div>
+              <div class="guide-chips">
+                <span class="guide-chip">1:24 limited edition · ₱600</span>
+                <span class="guide-chip">1:32 · ₱300</span>
+                <span class="guide-chip">918 Spyder · ₱500</span>
+              </div>
+            </div>
+          </article>
+
+          <article class="guide-slide" data-slide="2">
+            <div class="guide-slide-inner">
+              <span class="guide-num" aria-hidden="true">2</span>
+              <p class="guide-eyebrow">Step 2 of 6</p>
+              <h2>Press “Add”</h2>
+              <p class="guide-text">Tap <span class="guide-ui">Add</span> on a car card, or <span class="guide-ui">Add to order</span> inside the details. The car goes straight into <span class="guide-ui">Your order</span> at the top right — tap again if you want more than one.</p>
+              <div class="guide-mock" aria-hidden="true">
+                <span class="guide-mock-btn">Add · ₱300</span>
+                <span class="guide-mock-arrow">→</span>
+                <span class="guide-mock-cart">Your order <b>1</b></span>
+              </div>
+            </div>
+          </article>
+
+          <article class="guide-slide" data-slide="3">
+            <div class="guide-slide-inner">
+              <span class="guide-num" aria-hidden="true">3</span>
+              <p class="guide-eyebrow">Step 3 of 6</p>
+              <h2>Check “Your order”</h2>
+              <p class="guide-text">Open <span class="guide-ui">Your order</span> to review your cars. Use <span class="guide-ui">−</span> and <span class="guide-ui">+</span> to change the quantity, or <span class="guide-ui">Remove</span> to delete a car. The total payment updates by itself.</p>
+              <div class="gx-cart" aria-hidden="true">
+                <div class="gx-cart-head"><span>Your order</span><b>2</b></div>
+                <div class="gx-cart-item">
+                  <img src="assets/cars2d_clean/ford-gt-red.jpg" alt="">
+                  <div class="gx-cart-info"><strong>Ford GT</strong><small>1:32 · ₱300 each</small></div>
+                  <div class="gx-qty"><span>−</span><b>2</b><span>+</span></div>
+                </div>
+                <div class="gx-cart-foot"><span>Total payment</span><strong>₱600</strong></div>
+              </div>
+            </div>
+          </article>
+
+          <article class="guide-slide" data-slide="4">
+            <div class="guide-slide-inner">
+              <span class="guide-num" aria-hidden="true">4</span>
+              <p class="guide-eyebrow">Step 4 of 6</p>
+              <h2>Fill in your delivery details</h2>
+              <p class="guide-text">Type your <b>full name</b> — a contact number or email is optional. Choose <b>Deliver</b> and type your complete address, or choose <b>Pickup</b> to collect in Capri, Novaliches, Quezon City. Your details are saved on this device for next time.</p>
+              <div class="gx-form" aria-hidden="true">
+                <div class="gx-field"><small>Full name</small><b>Juan Dela Cruz</b></div>
+                <div class="gx-field"><small>Contact number or email</small><b>0917 123 4567</b></div>
+                <div class="gx-method-row">
+                  <span class="is-on"><i></i>Deliver</span>
+                  <span><i></i>Pickup</span>
+                </div>
+                <div class="gx-field"><small>Delivery address</small><b>Blk 3, Capri, Novaliches, Quezon City</b></div>
+              </div>
+            </div>
+          </article>
+
+          <article class="guide-slide" data-slide="5">
+            <div class="guide-slide-inner">
+              <span class="guide-num" aria-hidden="true">5</span>
+              <p class="guide-eyebrow">Step 5 of 6</p>
+              <h2>Create your order slip</h2>
+              <p class="guide-text">Press <span class="guide-ui">Create printable order slip</span>. A ready-made slip appears with a photo, name, size, quantity and price for every car, plus your total payment.</p>
+              <div class="gx-slip" aria-hidden="true">
+                <div class="gx-slip-head"><strong>PETRON COLLECTIBLES — ORDER SLIP</strong><small>Limited cars only · ORD-20261219-7427</small></div>
+                <div class="gx-slip-row">
+                  <img src="assets/cars2d_clean/ford-gt-red.jpg" alt="">
+                  <div class="gx-slip-info"><strong>Ford GT</strong><small>Ford · Red · 1:32 · ₱300 each</small></div>
+                  <b>₱300</b>
+                </div>
+                <div class="gx-slip-total"><span>TOTAL PAYMENT</span><strong>₱300</strong></div>
+              </div>
+            </div>
+          </article>
+
+          <article class="guide-slide" data-slide="6">
+            <div class="guide-slide-inner">
+              <span class="guide-num" aria-hidden="true">6</span>
+              <p class="guide-eyebrow">Step 6 of 6 · Order done</p>
+              <h2>Copy &amp; share the link to the seller</h2>
+              <p class="guide-text">When your order slip is ready, tap <span class="guide-ui guide-ui-hot">Share order slip link</span> to copy your link — then paste and send it to the seller on Facebook. The seller opens the link to see your complete order slip.</p>
+              <div class="gx-done" aria-hidden="true">
+                <div class="gx-done-head">
+                  <span class="gx-check">✓</span>
+                  <div><strong>Order slip ready</strong><small>Total payment: ₱300</small></div>
+                </div>
+                <div class="gx-done-btns">
+                  <span class="gx-btn gx-btn-red">Download receipt (image)</span>
+                  <span class="gx-btn gx-btn-hot">Share order slip link</span>
+                  <span class="gx-btn">Print / save as PDF</span>
+                  <span class="gx-btn">Send to seller on Facebook</span>
+                </div>
+                <div class="gx-done-steps">
+                  <span><b>1</b> Tap <em>Share order slip link</em></span>
+                  <span><b>2</b> Paste the link in Messenger</span>
+                  <span><b>3</b> Send it to the seller</span>
+                </div>
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <div class="guide-foot">
+          <button class="btn btn-ghost" type="button" id="guidePrev">← Back</button>
+          <span class="guide-count" id="guideCount">1 of 7</span>
+          <button class="btn btn-primary" type="button" id="guideNext">Next →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <div id="print-area" aria-hidden="true"></div>
 
   <script src="assets/receipt-thumbs.js?v=20261216a"></script>
   <script src="https://static.sketchfab.com/api/sketchfab-viewer-1.12.1.js"></script>
-  <script src="app.js?v=20261217f"></script>
+  <script src="app.js?v=20261219b"></script>
 </body>
 </html>
